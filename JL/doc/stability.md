@@ -63,6 +63,18 @@ the full DAG and [`mathlib-audit.md`](mathlib-audit.md) for Mathlib coverage.
   `BerryEsseenHyp` over `supp w` to discharge the `hbe` input (χ-moment plumbing); the sub-vector +
   conditioning reduction (to land `v` in the small-ball window for `‖w‖₂ ≫ q`); and the constant
   chase `p₀ + 2δ + tiny < 1`.
+- **Comb reduction (Fourier small-ball extremal core)**
+  ([`JL/Analytic/CombReduction.lean`](../Analytic/CombReduction.lean)) — the mixed-witness →
+  all-equal-witness reduction behind the CLT-free (Fourier) route to per-row anti-concentration,
+  fully proved with **no analytic input**: weighted AM–GM with norm weights
+  (`prod_le_weightedSum_rpow`), convex-combination-vs-max (`weightedSum_le_sup'`), and the
+  assembled `sum_mul_prod_le_sup'_comb` / `sum_mul_prod_le_sup'_comb_of_le` (any witness's
+  nonneg-spectrum Fourier functional is dominated by the worst one-parameter "comb"
+  `u ↦ ∑ₖ ĝ(k)·x(k,u)^(N²/u²)`). Pure finite real analysis (`Finset` sums + `rpow`); this is the
+  *sparse-aware* extremal step that the Gaussian heuristic gets wrong (the heuristic per-row bound
+  fails for sparse borderline witnesses — cf. the ℓ∞ modular JL of Orthus Thm 6). Remaining for a
+  full Fourier per-row bound: the χ characteristic-function product formula and the Fejér majorant
+  on `ℤ/qℤ`.
 
 ## Assumed analytic inputs (named hypotheses — NOT proved here)
 
