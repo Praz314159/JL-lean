@@ -123,4 +123,49 @@ theorem sum_mul_prod_le_sup'_comb_of_le {ι K : Type*} {s : Finset ι} (hs : s.N
         (div_pos hN hwj) (by gcongr)) (hg k hk)
   exact step.trans (Finset.le_sup' (fun j => ∑ k ∈ t, g k * x k j ^ (N2 / w j)) hj)
 
+/-- **Cosine comb reduction** — the form used for the mod-`q` small ball. For any real
+frequencies `c k`, nonnegative frequency weights `g k`, and an integer witness `v` with
+`0 < |v j| ≤ m` on its support `s` and `∑ (v j)² ≥ N² > 0`, the witness's cosine-product
+functional is dominated by the worst **all-equal comb** over magnitudes `u ∈ [1, m]`:
+
+  `∑ₖ g k · ∏ⱼ cos²(c k · v j) ≤ max_{1 ≤ u ≤ m} ∑ₖ g k · (cos²(c k · u))^(N²/u²)`.
+
+In the application `c k = π k / q` and `g` is the Fejér kernel, so the left side dominates the
+sup-over-shifts arc probability of `∑ⱼ χⱼ vⱼ mod q` and the right side is a computable
+one-parameter family (the exact worst-case witnesses are the all-equal ones, on which the
+underlying AM–GM is an equality). -/
+theorem sum_mul_prod_cos_sq_le {ι K : Type*} {s : Finset ι} (hs : s.Nonempty) {t : Finset K}
+    {g : K → ℝ} (hg : ∀ k ∈ t, 0 ≤ g k) (c : K → ℝ) {v : ι → ℤ} {m : ℕ}
+    (hIcc : (Finset.Icc (1 : ℤ) (m : ℤ)).Nonempty)
+    (hv0 : ∀ j ∈ s, v j ≠ 0) (hvm : ∀ j ∈ s, |v j| ≤ (m : ℤ))
+    {N2 : ℝ} (hN : 0 < N2) (hNW : N2 ≤ ∑ j ∈ s, (v j : ℝ) ^ 2) :
+    ∑ k ∈ t, g k * ∏ j ∈ s, Real.cos (c k * (v j : ℝ)) ^ 2 ≤
+      (Finset.Icc (1 : ℤ) (m : ℤ)).sup' hIcc fun u =>
+        ∑ k ∈ t, g k * (Real.cos (c k * (u : ℝ)) ^ 2) ^ (N2 / (u : ℝ) ^ 2) := by
+  have hw : ∀ j ∈ s, (0 : ℝ) < (v j : ℝ) ^ 2 := fun j hj => by
+    have hne : ((v j : ℤ) : ℝ) ≠ 0 := Int.cast_ne_zero.mpr (hv0 j hj)
+    positivity
+  have base := sum_mul_prod_le_sup'_comb_of_le hs hg
+    (x := fun k j => Real.cos (c k * (v j : ℝ)) ^ 2)
+    (fun k _ j _ => sq_nonneg _) (fun k _ j _ => Real.cos_sq_le_one _)
+    hw hN hNW
+  refine base.trans (Finset.sup'_le hs _ fun j hj => ?_)
+  have hmem : |v j| ∈ Finset.Icc (1 : ℤ) (m : ℤ) :=
+    Finset.mem_Icc.mpr ⟨Int.one_le_abs (hv0 j hj), hvm j hj⟩
+  have habs : ((|v j| : ℤ) : ℝ) = |(v j : ℝ)| := Int.cast_abs
+  have hcos : ∀ k, Real.cos (c k * (v j : ℝ)) ^ 2
+      = Real.cos (c k * ((|v j| : ℤ) : ℝ)) ^ 2 := fun k => by
+    rw [habs]
+    rcases abs_choice ((v j : ℝ)) with hc | hc
+    · rw [hc]
+    · rw [hc, mul_neg, Real.cos_neg]
+  have hsq : (((|v j| : ℤ) : ℝ)) ^ 2 = (v j : ℝ) ^ 2 := by
+    rw [habs, sq_abs]
+  calc (∑ k ∈ t, g k * (Real.cos (c k * (v j : ℝ)) ^ 2) ^ (N2 / (v j : ℝ) ^ 2))
+      = ∑ k ∈ t, g k *
+          (Real.cos (c k * ((|v j| : ℤ) : ℝ)) ^ 2) ^ (N2 / ((|v j| : ℤ) : ℝ) ^ 2) :=
+        Finset.sum_congr rfl fun k _ => by rw [hcos k, ← hsq]
+    _ ≤ _ := Finset.le_sup'
+        (fun u : ℤ => ∑ k ∈ t, g k * (Real.cos (c k * (u : ℝ)) ^ 2) ^ (N2 / (u : ℝ) ^ 2)) hmem
+
 end JL.Analytic
