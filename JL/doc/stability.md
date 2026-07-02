@@ -72,9 +72,19 @@ the full DAG and [`mathlib-audit.md`](mathlib-audit.md) for Mathlib coverage.
   nonneg-spectrum Fourier functional is dominated by the worst one-parameter "comb"
   `u ↦ ∑ₖ ĝ(k)·x(k,u)^(N²/u²)`). Pure finite real analysis (`Finset` sums + `rpow`); this is the
   *sparse-aware* extremal step that the Gaussian heuristic gets wrong (the heuristic per-row bound
-  fails for sparse borderline witnesses — cf. the ℓ∞ modular JL of Orthus Thm 6). Remaining for a
-  full Fourier per-row bound: the χ characteristic-function product formula and the Fejér majorant
-  on `ℤ/qℤ`.
+  fails for sparse borderline witnesses — cf. the ℓ∞ modular JL of Orthus Thm 6). The cosine form
+  (`sum_mul_prod_cos_sq_le`) instantiates `x k j = cos²(c k · v j)`, `w j = v j²`: any integer
+  witness with `0 < |vⱼ| ≤ m`, `∑ vⱼ² ≥ N²` is dominated by the worst all-equal comb over
+  `u ∈ [1, m]`. Remaining for a full Fourier per-row bound: the characteristic-function *product*
+  formula over an independent row (needs `iIndepFun` product-of-integrals plumbing) and the Fejér
+  majorant on `ℤ/qℤ`.
+- **χ characteristic function** ([`JL/Analytic/ChiCharFun.lean`](../Analytic/ChiCharFun.lean)) —
+  `E[cos(t·χ)] = ½ + ½cos t = cos²(t/2)` (`IsChiEntry.integral_cos`/`integral_cos_eq_sq`),
+  `E[sin(t·χ)] = 0` (`integral_sin`), and the load-bearing **nonnegativity**
+  (`integral_cos_nonneg`), fully proved from the `IsChiEntry` structure fields alone: on the
+  support `{-1,0,1}`, `cos(tχ) = 1 − (1−cos t)·χ²` and `sin(tχ) = χ·sin t` pointwise, so the
+  moment fields pin the characteristic function exactly. Nonnegativity at every frequency is what
+  makes the Fourier small-ball route uniform over the adversary's shift.
 
 ## Assumed analytic inputs (named hypotheses — NOT proved here)
 
