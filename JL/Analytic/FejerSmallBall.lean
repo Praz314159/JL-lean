@@ -339,7 +339,7 @@ variables: if `X` is an `iIndepFun` family of a.e.-measurable real random variab
 `∫ sin(∑_{j ∈ s} Xⱼ) dμ = 0`. -/
 theorem integral_cos_sin_sum_of_iIndepFun {Ω ι : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {X : ι → Ω → ℝ}
-    (hIndep : iIndepFun X μ) (hMeas : ∀ j, Measurable (X j))
+    (hIndep : iIndepFun X μ) (hMeas : ∀ j, AEMeasurable (X j) μ)
     (hSin : ∀ j, ∫ ω, Real.sin (X j ω) ∂μ = 0) (s : Finset ι) :
     (∫ ω, Real.cos (∑ j ∈ s, X j ω) ∂μ = ∏ j ∈ s, ∫ ω, Real.cos (X j ω) ∂μ) ∧
       (∫ ω, Real.sin (∑ j ∈ s, X j ω) ∂μ = 0) := by
@@ -352,14 +352,14 @@ theorem integral_cos_sin_sum_of_iIndepFun {Ω ι : Type*} [MeasurableSpace Ω] {
       funext ω; simp only [Finset.sum_apply]
     have hInd_at : IndepFun (X a) (fun ω => ∑ j ∈ t, X j ω) μ := by
       rw [← hsum_eq]
-      exact (hIndep.indepFun_finsetSum_of_notMem hMeas ha).symm
+      exact (hIndep.indepFun_finsetSum_of_notMem₀ hMeas ha).symm
     have hSmeas : AEMeasurable (fun ω => ∑ j ∈ t, X j ω) μ := by
       rw [← hsum_eq]
-      exact (Finset.aemeasurable_sum t fun j _ => (hMeas j).aemeasurable)
+      exact Finset.aemeasurable_sum t fun j _ => hMeas j
     have hca : AEMeasurable (fun ω => Real.cos (X a ω)) μ :=
-      Real.continuous_cos.measurable.comp_aemeasurable (hMeas a).aemeasurable
+      Real.continuous_cos.measurable.comp_aemeasurable (hMeas a)
     have hsa : AEMeasurable (fun ω => Real.sin (X a ω)) μ :=
-      Real.continuous_sin.measurable.comp_aemeasurable (hMeas a).aemeasurable
+      Real.continuous_sin.measurable.comp_aemeasurable (hMeas a)
     have hct : AEMeasurable (fun ω => Real.cos (∑ j ∈ t, X j ω)) μ :=
       Real.continuous_cos.measurable.comp_aemeasurable hSmeas
     have hst : AEMeasurable (fun ω => Real.sin (∑ j ∈ t, X j ω)) μ :=

@@ -458,7 +458,8 @@ theorem knBlock_case3_perBlock {Ω : Type*} [MeasurableSpace Ω] {μ : Measure �
       intro ω
       simp only [S, X, Int.cast_sum, Int.cast_mul, Finset.mul_sum, Finset.sum_div]
       refine Finset.sum_congr rfl fun j _ => by ring
-    have hprod := (Analytic.integral_cos_sin_sum_of_iIndepFun hXindep hXmeas hXsin Finset.univ).1
+    have hprod := (Analytic.integral_cos_sin_sum_of_iIndepFun hXindep
+      (fun j => (hXmeas j).aemeasurable) hXsin Finset.univ).1
     have hrew : (fun ω => Real.cos ((u : ℝ) * (2 * Real.pi * (S ω : ℝ) / (q : ℝ)))) =
         fun ω => Real.cos (∑ j : Fin m, X j ω) := funext fun ω => by rw [harg ω]
     rw [hrew, hprod]

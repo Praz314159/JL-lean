@@ -94,24 +94,44 @@ the full DAG and [`mathlib-audit.md`](mathlib-audit.md) for Mathlib coverage.
   inequality (`measureReal_centeredMod_le_of_fejer`), the elementary cosine-Gaussian domination
   `cos θ ≤ exp(-θ²/2)` on `[-π/2, π/2]` (`cos_le_exp_neg_sq_div_two`), and the independent
   symmetric-sum characteristic-function product formula (`integral_cos_sin_sum_of_iIndepFun`).
-- **CLT-free Case 3 for dense ternary (`χ`) JL**
+- **Block independence of product-indexed `iIndepFun`**
+  ([`JL/Analytic/BlockIndep.lean`](../Analytic/BlockIndep.lean)) — proves general
+  `iIndepFun_blocks` / `iIndepFun_blocks_comp` (grouping an `ι × κ`-indexed independent family into
+  `ι`-indexed `κ → ℝ` rows via `iIndepFun.indepFun_finset₀`) and `IsChiMatrix.iIndepFun_projCoord`
+  (discharging `hRowIndep` verbatim for `IsChiMatrix` with no extra assumptions).
+- **CLT-free Case 3 for dense ternary (`χ`) JL + Orthus Thm 6 refutation**
   ([`JL/Case3Fourier.lean`](../Case3Fourier.lean)) — closes the dense ternary Case 3 per-row
-  (`chi_row_fejer_bound`) and `n`-row (`chi_case3_fejer_bound`) anti-concentration bounds directly
-  on `ℤ/qℤ` via `ChiCharFun` + `FejerSmallBall`, with **0 `BerryEsseenHyp`, 0 `GaussianSmallBallHyp`,
-  and no wrap-around split or sub-vector `v`-construction**.
-- **Kane–Nelson block-sparse JL** ([`JL/KaneNelson.lean`](../KaneNelson.lean)) — block-sparse JL
-  model (`IsRademacherInt`, `IsUniformFin`, `knBlockCoord`, `knBlockModL2Norm`) and all three
-  mod-`q` soundness cores, fully proved with **0 analytic axioms**:
+  (`chi_row_fejer_bound`), `n`-row (`chi_case3_fejer_bound`, with `hRowIndep` discharged internally),
+  and **verbatim `JL.Case3Hyp` (`case3_of_fejer`)** directly on `ℤ/qℤ` via `ChiCharFun` +
+  `FejerSmallBall` + `BlockIndep`, with **0 `BerryEsseenHyp`, 0 `GaussianSmallBallHyp`, and no
+  wrap-around split or sub-vector `v`-construction** (for any `P.α ≤ P.b / 240`, `(1/2)^P.n ≤ κ`).
+  Also machine-checks the **Orthus Theorem 6 Gaussian-heuristic refutation** on 2-sparse witnesses
+  (`IsChiEntry.prob_one_eq_quarter`, `orthus_two_sparse_perRow : Pr[|χ₁+χ₂| ≤ 1] = 7/8`, and
+  `orthus_two_sparse_violation : 2⁻⁵⁰ < (7/8)^256`).
+- **Kane–Nelson block-sparse JL — complete 0-axiom 128-bit mod-`q` soundness**
+  ([`JL/KaneNelson.lean`](../KaneNelson.lean),
+  [`JL/KaneNelsonMoments.lean`](../KaneNelsonMoments.lean),
+  [`JL/KaneNelsonCase1.lean`](../KaneNelsonCase1.lean)) — end-to-end formalization with **0
+  analytic axioms**:
   * **Case 2 (peaked witness):** deterministic pigeonhole (`knBlock_at_most_one_row`),
-    per-block `≤ 1/B` (`knBlock_case2_perBlock`, via independence of `h j₀` without conditional
-    expectations), and `s`-block product `≤ pˢ` (`knMatrix_iInter_blocks_le`).
+    per-block `≤ 1/B` (`knBlock_case2_perBlock`), `IsKNBlock.indep_hash_rest` (via π–λ), and
+    `s`-block product `≤ pˢ` (`knMatrix_iInter_blocks_le`).
   * **Case 3 (spread long witness):** block row-sum cancellation (`knBlock_rowSum_eq`),
-    Cauchy–Schwarz modular lift (`abs_centeredMod_sum_le_sqrt_mul_l2Norm`), and CLT-free Fejér
-    per-block bound (`knBlock_case3_perBlock`).
-  * **Case 1 (short witness core):** no-wrap identity (`l2Norm_centeredMod_eq_of_lt_half_q`),
-    simplex 4th-moment bound `S₄² - S₈ ≤ (1 - S₄)/4` (`simplex_S4_sq_sub_S8_le_quarter`), and
-    Rolle's-theorem quartic Hermite majorant `exp(-λy) ≤ Q(y)` on `[0, ∞)`
-    (`quartic_majorant_ge_exp_neg`).
+    Cauchy–Schwarz modular lift (`abs_centeredMod_sum_le_sqrt_mul_l2Norm`), CLT-free Fejér
+    per-block bound (`knBlock_case3_perBlock`), and analytical head+telescoping tail bound
+    (`fejer_kn_numerator_le_16`).
+  * **Exact 1st–4th central block moments & simplex bounds** (`JL/KaneNelsonMoments.lean`):
+    `knBlockEnergy_integral` (`E[Y] = S₂`), `knDelta_integral` (`E[Δ] = 0`),
+    `knDelta_sq_integral` (`E[Δ²] = (2/B)(S₂² - S₄)`), `knDelta_cube_integral_nonneg` /
+    `knDelta_cube_integral_le` (`0 ≤ E[Δ³] ≤ (8/B²) S₂(S₂² - S₄)`),
+    `knDelta_fourth_integral_le` (`E[Δ⁴] ≤ (8/B)(S₄² - S₈) + (12/B² + 48/B³)(S₂² - S₄)²`), and
+    `simplex_S4_sq_sub_S8_le_half_mul` (`S₄² - S₈ ≤ S₄(1 - S₄)/2 ≤ 1/8`).
+  * **Case 1 & full 3-case 128-bit assembly** (`JL/KaneNelsonCase1.lean`): Hoeffding no-wrap
+    union bound (`IsKNBlock.hasSubgaussianMGF_coord`, `IsKNMatrix.prob_exists_coord_ge_le`),
+    Rolle quartic 4-moment Chernoff lower tail at `B = 32, s = 32, λ = 5`
+    (`exp_neg_five_integral_le_32`, `case1_lower_tail_32x32`), and the complete 0-axiom theorem
+    `knMatrix_modq_soundness_1024`: for `n = 1024 = 32 × 32`, `0 < θ ≤ q / 56000`, `θ ≤ ‖w‖₂`,
+    `Pr[‖Jw mod q‖₂ ≤ √5 · θ] ≤ 2⁻¹²⁸`.
 
 ## Assumed analytic inputs (named hypotheses — NOT proved here)
 
@@ -143,11 +163,11 @@ These are the localized gaps. Anything depending on them carries the hypothesis 
 Do not depend on these as if proved — they are formal targets, not theorems, until a `theorem`
 discharging them appears and this file is updated.
 
-- **N2 cases** ([`JL/RoKoko.lean`](../RoKoko.lean)) — `Case1Hyp` (→ *truncated* norm preservation),
-  `Case2Hyp` (Chernoff), `Case3Hyp` (→ `BerryEsseenHyp` + `v`-construction). The N2 *assembly* is now
-  **Proved**-conditional (above); these per-case bounds are the remaining targets. Discharging
-  `Case1Hyp` is the cheapest next step — but note it needs a *truncated*-sum concentration plus the
-  `projModL2Norm² ≥ truncated-sum` bridge, **not** N1 off the shelf; `Case3Hyp` is the irreducible core.
+- **N2 cases** ([`JL/RoKoko.lean`](../RoKoko.lean)) — `Case3Hyp` is now **Proved** unconditionally
+  via the Fejér route (`JL.case3_of_fejer` in [`JL/Case3Fourier.lean`](../Case3Fourier.lean), 0
+  axioms, no Berry–Esseen). `Case1Hyp` (→ *truncated* norm preservation) and `Case2Hyp` (Chernoff)
+  are the two remaining dense-`χ` per-case targets; meanwhile the block-sparse Kane–Nelson analog
+  is completely proved end-to-end across all three cases (`JL.KaneNelson.knMatrix_modq_soundness_1024`).
 - **Discharge `JLScalingHyp`** — the remaining substance behind Conjecture 1: build quantitative
   (rate-carrying) versions of N1 (Pillar 1, via Bernstein) and N2 (Pillar 2, via `BerryEsseenHyp` +
   uniform `p(α,β)<1`) to *construct* a working schedule. This is the genuinely conjectural core.
