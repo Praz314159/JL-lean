@@ -23,4 +23,5 @@ import JL.KaneNelson
 import JL.KaneNelsonMoments
 import JL.KaneNelsonCase1
 import JL.KaneNelsonUpperTail
+import JL.StructuredKaneNelson
 import JL.LNP
