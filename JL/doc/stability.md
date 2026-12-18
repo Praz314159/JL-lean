@@ -132,6 +132,18 @@ the full DAG and [`mathlib-audit.md`](mathlib-audit.md) for Mathlib coverage.
     (`exp_neg_five_integral_le_32`, `case1_lower_tail_32x32`), and the complete 0-axiom theorem
     `knMatrix_modq_soundness_1024`: for `n = 1024 = 32 × 32`, `0 < θ ≤ q / 56000`, `θ ≤ ‖w‖₂`,
     `Pr[‖Jw mod q‖₂ ≤ √5 · θ] ≤ 2⁻¹²⁸`.
+  * **Universal 128-bit ℓ₂ completeness upper tail & two-sided theorem**
+    ([`JL/KaneNelsonUpperTail.lean`](../KaneNelsonUpperTail.lean)): exact Hubbard–Stratonovich
+    identity (`IsKNBlock.lintegral_exp_energy_eq_gauss`) + pointwise weighted AM–GM dimension
+    elimination (`knBlock_mgf_le_sup_equal_weight`) + 2-piece closed-form Gaussian shift bound
+    (`light_regime_bound_32`, `0 < t ≤ 1/9`) + rescaled AM–GM and 4-line martingale induction
+    (`knFinMGF_succ_le`, `heavy_regime_bound_32`, `1/9 < t ≤ 1`) yield the universal single-block
+    MGF bound `E[exp(2 Y_b(u))] ≤ (29/25)^32` (`IsKNBlock.exp_two_energy_integrable_and_le_32`)
+    for every unit vector `u` and every dimension `m`. Over `s = 32` independent blocks:
+    `knMatrix_upper_tail_1024_129` (`Pr[11·‖w‖₂ ≤ ‖Jw‖₂] ≤ 2⁻¹²⁹`),
+    `knMatrix_upper_tail_1024` (`Pr[11·‖w‖₂ < ‖Jw‖₂] ≤ 2⁻¹²⁸` for all `w`),
+    `knMatrix_two_sided_1024` (`Pr[‖Jw‖₂ ≤ √5·‖w‖₂ ∨ 11·‖w‖₂ ≤ ‖Jw‖₂] ≤ 2⁻¹²⁸`), and the bundled
+    completeness + mod-`q` soundness theorem `knMatrix_complete_and_sound_1024`.
 
 ## Assumed analytic inputs (named hypotheses — NOT proved here)
 

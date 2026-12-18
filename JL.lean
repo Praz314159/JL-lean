@@ -22,4 +22,5 @@ import JL.Case3Fourier
 import JL.KaneNelson
 import JL.KaneNelsonMoments
 import JL.KaneNelsonCase1
+import JL.KaneNelsonUpperTail
 import JL.LNP
