@@ -11,9 +11,12 @@ import JL.Regime
 import JL.Analytic.BerryEsseen
 import JL.Analytic.ChiCharFun
 import JL.Analytic.CombReduction
+import JL.Analytic.FejerSmallBall
 import JL.Analytic.GaussianSmallBall
 import JL.Analytic.ChiSquared
 import JL.Analytic.SubExponential
 import JL.RoKoko
 import JL.Case3
+import JL.Case3Fourier
+import JL.KaneNelson
 import JL.LNP

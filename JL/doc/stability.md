@@ -85,6 +85,33 @@ the full DAG and [`mathlib-audit.md`](mathlib-audit.md) for Mathlib coverage.
   support `{-1,0,1}`, `cos(tχ) = 1 − (1−cos t)·χ²` and `sin(tχ) = χ·sin t` pointwise, so the
   moment fields pin the characteristic function exactly. Nonnegativity at every frequency is what
   makes the Fourier small-ball route uniform over the adversary's shift.
+- **Fejér-kernel small-ball machinery**
+  ([`JL/Analytic/FejerSmallBall.lean`](../Analytic/FejerSmallBall.lean)) — completes the missing
+  Fourier per-row infrastructure noted under `CombReduction`, fully proved with **0 analytic
+  inputs**: the pure-real nonnegative Fejér kernel `fejerKernel L θ`, its exact cosine Fourier
+  expansion (`fejerKernel_eq_cos_sum`), `2π`-periodicity on `centeredMod` (`fejerKernel_centeredMod`),
+  the division-free lower bound near `0` (`fejerKernel_ge_of_centeredMod_le`), the Markov small-ball
+  inequality (`measureReal_centeredMod_le_of_fejer`), the elementary cosine-Gaussian domination
+  `cos θ ≤ exp(-θ²/2)` on `[-π/2, π/2]` (`cos_le_exp_neg_sq_div_two`), and the independent
+  symmetric-sum characteristic-function product formula (`integral_cos_sin_sum_of_iIndepFun`).
+- **CLT-free Case 3 for dense ternary (`χ`) JL**
+  ([`JL/Case3Fourier.lean`](../Case3Fourier.lean)) — closes the dense ternary Case 3 per-row
+  (`chi_row_fejer_bound`) and `n`-row (`chi_case3_fejer_bound`) anti-concentration bounds directly
+  on `ℤ/qℤ` via `ChiCharFun` + `FejerSmallBall`, with **0 `BerryEsseenHyp`, 0 `GaussianSmallBallHyp`,
+  and no wrap-around split or sub-vector `v`-construction**.
+- **Kane–Nelson block-sparse JL** ([`JL/KaneNelson.lean`](../KaneNelson.lean)) — block-sparse JL
+  model (`IsRademacherInt`, `IsUniformFin`, `knBlockCoord`, `knBlockModL2Norm`) and all three
+  mod-`q` soundness cores, fully proved with **0 analytic axioms**:
+  * **Case 2 (peaked witness):** deterministic pigeonhole (`knBlock_at_most_one_row`),
+    per-block `≤ 1/B` (`knBlock_case2_perBlock`, via independence of `h j₀` without conditional
+    expectations), and `s`-block product `≤ pˢ` (`knMatrix_iInter_blocks_le`).
+  * **Case 3 (spread long witness):** block row-sum cancellation (`knBlock_rowSum_eq`),
+    Cauchy–Schwarz modular lift (`abs_centeredMod_sum_le_sqrt_mul_l2Norm`), and CLT-free Fejér
+    per-block bound (`knBlock_case3_perBlock`).
+  * **Case 1 (short witness core):** no-wrap identity (`l2Norm_centeredMod_eq_of_lt_half_q`),
+    simplex 4th-moment bound `S₄² - S₈ ≤ (1 - S₄)/4` (`simplex_S4_sq_sub_S8_le_quarter`), and
+    Rolle's-theorem quartic Hermite majorant `exp(-λy) ≤ Q(y)` on `[0, ∞)`
+    (`quartic_majorant_ge_exp_neg`).
 
 ## Assumed analytic inputs (named hypotheses — NOT proved here)
 
