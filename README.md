@@ -1,47 +1,54 @@
-# JL-lean — formal verification of the lattice Johnson–Lindenstrauss projection lemmas
+# talon-lean — Lean 4 formal verification for Talon / Kestrel
 
-A Lean 4 + Mathlib library of the ring Johnson–Lindenstrauss (JL) projection lemmas (the lattice
-"approximate range proof") underpinning LaBRADOR, LNP22, KLNO25, SALSAA, and RoKoko, culminating in
-**RoKoko Conjecture 1** (asymptotic JL scaling).
+A zero-axiom Lean 4 + Mathlib formal verification repository for the **Talon** lattice proof-system stack and the paper *Birds of a Feather Fold Together* (Kestrel, Peregrine, and KestrelBin).
 
-Built standalone but **monorepo-ready**, mirroring the conventions of the sibling `z-lean`
-(sumcheck / linear-codes) repo, so the two can later merge into one lattice-crypto formalization
-effort. Contributor & AI policy: [`AGENTS.md`](AGENTS.md) (⇄ `CLAUDE.md`).
+The current release completely formalizes the CLT-free modular random-projection foundation (`JL`): dense $\ell_\infty$ impossibilities, exact 128-bit flat and Kronecker-composed Kane--Nelson bounds over arbitrary integer moduli $q \ge 2$, and an unconditional proof of **RoKoko Conjecture 1** (asymptotic modular JL & KN scaling) without Berry--Esseen or Gaussian heuristics. Future milestones extend this core to the Kestrel denominator-reset extractor, Peregrine, and KestrelBin.
 
 ## Status
 - **Builds green** on Lean `v4.31.0` + Mathlib `v4.31.0` (`lake build`).
-- **0 `sorry`, 0 `axiom`**, CI-enforced over all of `JL/` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
-- The full JL lemma DAG is stated; nothing is proved yet by design — this is the audited
-  *foundation*. Unproven things are explicit: analytic gaps are `…Hyp : Prop`, headline targets are
-  `…_Statement : Prop`, the open conjecture is a `JLRegime` tag. See
-  [`JL/doc/stability.md`](JL/doc/stability.md).
-- The whole development localizes to **one irreducible analytic gap, Berry–Esseen**
-  (`JL.Analytic.BerryEsseenHyp`); the second route (LNP22) relocates its only gap onto the
-  *derivable* χ² tail (`JL.Analytic.ChiSquaredTailHyp`).
+- **0 `sorry`, 0 custom axioms** — every headline theorem depends solely on Lean's core `[propext, Classical.choice, Quot.sound]`, CI-enforced over all of `JL/` ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
+- Contributor & AI policy: [`AGENTS.md`](AGENTS.md) (⇄ `CLAUDE.md`).
+
+## Verified headline theorems
+
+| Paper result | Lean theorem | Module |
+|---|---|---|
+| Dense $\ell_\infty$ two-sparse counterexample (Prop. 3.1) | `JL.dense_two_sparse_counterexample` | `JL/DenseImpossibility.lean` |
+| Dense 256-row $\ell_\infty$ impossibility for $\gamma \ge 1/2$ (Thm. 3.2) | `JL.dense_linf_256_impossible` | `JL/DenseImpossibility.lean` |
+| Exact 128-bit completeness & mod-$q$ soundness for $\KN(32, 32, M)$ (Thm. 3.7) | `JL.KaneNelson.knMatrix_complete_and_sound_1024` | `JL/KaneNelsonUpperTail.lean` |
+| Two-sided $\ell_2$ concentration for $\KN(32, 32, M)$ | `JL.KaneNelson.knMatrix_two_sided_1024` | `JL/KaneNelsonUpperTail.lean` |
+| $\ell$-level composed $\KN^{(\ell)}$ completeness & mod-$q$ soundness (Thm. 3.14) | `JL.ComposedKNModular.KNChain.completeness`, `modq_soundness`, `two_level_128` | `JL/ComposedKNModular.lean` |
+| Top-down Kronecker transpose contraction | `JL.StructuredKaneNelson.knStage_verifier_contraction` | `JL/StructuredKaneNelson.lean` |
+| Asymptotic CLT-free modular $\mathrm{Bin}_1$ JL scaling (Thm. A.7) | `JL.Asymptotic.asymptotic_dense_jl` | `JL/AsymptoticJL.lean` |
+| **RoKoko Conjecture 1** (unconditional, every $q > 0$) | `JL.Research.conjecture1_proved` | `JL/Research/Conjecture.lean` |
+| Asymptotic CLT-free modular $\KN(s, 32, M)$ scaling (Thm. A.8) | `JL.AsymptoticKN.asymptotic_kn_32` | `JL/AsymptoticKN.lean` |
 
 ## What you import
 ```lean
-import JL   -- model + analytic hypotheses + regime tag + RoKoko/LNP route statements
+import JL   -- full modular projection library (dense JL, flat & composed KN, asymptotic scaling)
 ```
-`JL.Research`, `JL.Examples`, `JL.Tests` are separate libraries (built in CI, not pulled in by `import JL`).
+`JL.Research`, `JL.Examples`, and `JL.Tests` are separate libraries built in CI and excluded from `import JL`.
 
 ## Layout
 | Path | Contents |
-|------|----------|
-| `JL/Defs.lean` | Probability model (`IsChiEntry`, `IsChiMatrix`, `IsBin2Matrix`) + geometry (`l2Norm`, `sqNorm`, `proj`, `normRatio`, `projModL2Norm`, `centeredMod`, `normInf`, `maskedProjModL2Norm`) |
-| `JL/Analytic/BerryEsseen.lean` | `BerryEsseenHyp` — the irreducible gap (quantitative CLT) |
-| `JL/Analytic/ChiSquared.lean` | `ChiSquaredTailHyp` — the derivable gap (χ² = Gamma(n/2,1/2) tails) |
-| `JL/RoKoko.lean` | RoKoko/BS23 route targets: `N0_RowSubgaussian`, `Lemma5_NormPreservation`, `Lemma5_ModqSoundness`, `Lemma6_Structured` |
-| `JL/LNP.lean` | LNP22 Berry–Esseen-free route: `Arp_Linf` (L7), `Lnp_ModqUnmasked` (L10), `Lnp_ModqMasked` (L9), `Symmetrization` (L9a) |
-| `JL/Regime.lean` | `JLRegime` (`concrete \| conjectured`) tag |
-| `JL/Research/Conjecture.lean` | `Conjecture1_Statement` (asymptotic scaling, conjectured) |
-| `JL/Examples/Concrete.lean` | BS23 concrete instance (`κ=2⁻¹²⁸`, `n=256`, `[30,337]`, `b=125`) |
-| `JL/Tests/Smoke.lean` | `#eval`/`native_decide` checks of the computable primitives |
-| `JL/doc/` | `paper-to-lean-map.md` (the DAG), `mathlib-audit.md` (coverage), `stability.md` (tiers) |
-| `papers/` | Source PDFs (RoKoko, BS22=LaBRADOR, GHL21, KLNO25, LNP22) |
+|---|---|
+| `JL/Defs.lean` | Probability models (`IsChiEntry`, `IsChiMatrix`, `IsBin2Matrix`) and centered-residue geometry (`l2Norm`, `sqNorm`, `centeredMod`, `normInf`, `projModL2Norm`) |
+| `JL/Analytic/` | Fejér small-ball kernel (`FejerSmallBall.lean`), characteristic functions (`ChiCharFun.lean`), and sub-Gaussian / moment helpers |
+| `JL/DenseImpossibility.lean` | Two-sparse comb counterexample and 256-row dense $\ell_\infty$ impossibility for $\gamma \ge 1/2$ |
+| `JL/KaneNelson.lean` | Block-sparse $\KN(s, B, M)$ model, exact even-$q$ endpoint identity, and peaked-witness pigeonhole |
+| `JL/KaneNelsonMoments.lean` | Exact order-4 block central moments and quartic Hermite majorant for $e^{-5y}$ |
+| `JL/KaneNelsonCase1.lean` | No-wrap Hoeffding bound, quartic lower tail, row-sum Fejér bound, and 128-bit mod-$q$ soundness |
+| `JL/KaneNelsonUpperTail.lean` | Hubbard--Stratonovich dimension elimination, universal $\ell_2$ upper tail, and full `KN(32, 32, M)` theorem |
+| `JL/StructuredKaneNelson.lean` | Kronecker-structured stages and sublinear top-down verifier transpose contraction |
+| `JL/ComposedKNModular.lean` | $\ell$-level composed $\KN^{(\ell)}$ chains: completeness, mod-$q$ soundness, and $\ell = 2$ $128$-bit corollary |
+| `JL/AsymptoticJL.lean` | Universal $\Theta(\log(1/\kappa))$ rows with $\alpha, \beta, b = \Theta(\sqrt{\log(1/\kappa)})$ for dense $\mathrm{Bin}_1$ |
+| `JL/AsymptoticKN.lean` | Matching asymptotic $\Theta(\sqrt{\log(1/\kappa)})$ scaling for block-sparse $\KN(s, 32, M)$ |
+| `JL/Research/Conjecture.lean` | Unconditional discharge of `Conjecture1_Statement` (RoKoko Conjecture 1) |
+| `JL/RoKoko.lean`, `JL/LNP.lean`, `JL/Case3Fourier.lean` | Legacy dense JL / LNP22 / Fejér Case-3 interfaces |
+| `JL/Examples/Concrete.lean`, `JL/Tests/Smoke.lean` | Concrete parameter checks and computable smoke tests |
 
 ## Build
-```
+```bash
 lake exe cache get   # fetch prebuilt Mathlib (first time only)
 lake build
 ```
