@@ -5,6 +5,7 @@ JL-lean: formal verification of the lattice Johnson–Lindenstrauss projection l
 import JL.RoKoko
 import JL.Regime
 import JL.Analytic.BerryEsseen
+import JL.AsymptoticJL
 
 /-!
 # Conjecture 1 — asymptotic JL scaling (research / conjectured)
@@ -97,7 +98,92 @@ theorem conjecture1_of_jlScaling {q : ℕ} (h : JLScalingHyp q) : Conjecture1_St
   · exact eventually_of_mem Ioo_zero_one_mem fun κ hκ => (hrate κ hκ.1 hκ.2).2.2.1
   · exact eventually_of_mem Ioo_zero_one_mem fun κ hκ => (hrate κ hκ.1 hκ.2).2.2.2
 
-/-- The regime tag for Conjecture 1: `conjectured`. -/
+/-- **Unconditional 0-axiom proof of RoKoko Conjecture 1 (`Conjecture1_Statement q`) for every `q > 0`.**
+Discharges the non-vacuous asymptotic scaling conjecture completely without Berry–Esseen or any
+central-limit heuristic, via Markov row localization + Fejér harmonic analysis (`JL.Asymptotic.asymptotic_dense_jl`). -/
+theorem conjecture1_proved (q : ℕ) (hq : 0 < q) : Conjecture1_Statement q := by
+  let n : ℝ → ℕ := fun κ => max 8 (Int.toNat (Int.ceil (8 * (Real.log (1 / κ) / Real.log 2))))
+  let α : ℝ → ℝ := fun κ => Real.sqrt (n κ : ℝ) / 4
+  let β : ℝ → ℝ := fun κ => 2 * Real.sqrt (n κ : ℝ)
+  let b : ℝ → ℝ := fun κ => 64 * Real.sqrt (n κ : ℝ)
+  have hlog2_pos : 0 < Real.log 2 := Real.log_pos (by norm_num)
+  have hIoo_half : Set.Ioo (0 : ℝ) (1 / 2) ∈ 𝓝[>] (0 : ℝ) :=
+    Ioo_mem_nhdsGT_of_mem ⟨le_refl 0, by norm_num⟩
+  -- Pointwise tight bounds on `κ ∈ (0, 1/2)`:
+  -- `(8 / log 2) * log(1/κ) ≤ n κ ≤ (9 / log 2) * log(1/κ)`.
+  have hn_bounds : ∀ κ ∈ Set.Ioo (0 : ℝ) (1 / 2),
+      (8 / Real.log 2) * Real.log (1 / κ) ≤ (n κ : ℝ) ∧
+      (n κ : ℝ) ≤ (9 / Real.log 2) * Real.log (1 / κ) := by
+    intro κ hκ
+    have hκ0 : 0 < κ := hκ.1
+    have hκhalf : κ < 1 / 2 := hκ.2
+    have hinv_gt2 : 2 < 1 / κ := (lt_div_iff₀ hκ0).mpr (by linarith)
+    have hlog_gt : Real.log 2 < Real.log (1 / κ) := Real.log_lt_log (by norm_num) hinv_gt2
+    have hratio_gt1 : 1 < Real.log (1 / κ) / Real.log 2 := (one_lt_div hlog2_pos).mpr hlog_gt
+    have hx_gt8 : 8 < 8 * (Real.log (1 / κ) / Real.log 2) := by linarith
+    have hceil_nn : 0 ≤ Int.ceil (8 * (Real.log (1 / κ) / Real.log 2)) :=
+      Int.ceil_nonneg (by positivity)
+    have hceil_cast : ((Int.toNat (Int.ceil (8 * (Real.log (1 / κ) / Real.log 2))) : ℕ) : ℝ) =
+        (Int.ceil (8 * (Real.log (1 / κ) / Real.log 2)) : ℝ) := by
+      exact_mod_cast Int.toNat_of_nonneg hceil_nn
+    have hlo : (8 / Real.log 2) * Real.log (1 / κ) ≤ (n κ : ℝ) := by
+      have h1 : 8 * (Real.log (1 / κ) / Real.log 2) ≤ (Int.ceil (8 * (Real.log (1 / κ) / Real.log 2)) : ℝ) :=
+        Int.le_ceil _
+      have h2 : ((Int.toNat (Int.ceil (8 * (Real.log (1 / κ) / Real.log 2))) : ℕ) : ℝ) ≤ (n κ : ℝ) := by
+        exact_mod_cast le_max_right 8 _
+      have h3 : (8 / Real.log 2) * Real.log (1 / κ) = 8 * (Real.log (1 / κ) / Real.log 2) := by ring
+      linarith
+    have hhi : (n κ : ℝ) ≤ (9 / Real.log 2) * Real.log (1 / κ) := by
+      have h1 : (Int.ceil (8 * (Real.log (1 / κ) / Real.log 2)) : ℝ) <
+          8 * (Real.log (1 / κ) / Real.log 2) + 1 := Int.ceil_lt_add_one _
+      have hmax_le : (n κ : ℝ) ≤ max (8 : ℝ) ((Int.toNat (Int.ceil (8 * (Real.log (1 / κ) / Real.log 2))) : ℕ) : ℝ) := by
+        dsimp only [n]; rw [Nat.cast_max]; norm_num
+      have hboth : max (8 : ℝ) ((Int.toNat (Int.ceil (8 * (Real.log (1 / κ) / Real.log 2))) : ℕ) : ℝ) ≤
+          (9 / Real.log 2) * Real.log (1 / κ) := by
+        rw [hceil_cast]
+        refine max_le ?_ ?_
+        · have : (8 : ℝ) < 8 * (Real.log (1 / κ) / Real.log 2) := hx_gt8
+          have h9 : 8 * (Real.log (1 / κ) / Real.log 2) ≤ (9 / Real.log 2) * Real.log (1 / κ) := by
+            have : (9 / Real.log 2) * Real.log (1 / κ) - 8 * (Real.log (1 / κ) / Real.log 2) =
+                Real.log (1 / κ) / Real.log 2 := by ring
+            linarith [hratio_gt1]
+          linarith
+        · have h9 : (9 / Real.log 2) * Real.log (1 / κ) =
+              8 * (Real.log (1 / κ) / Real.log 2) + Real.log (1 / κ) / Real.log 2 := by ring
+          linarith [h1, hratio_gt1, h9]
+      exact hmax_le.trans hboth
+    exact ⟨hlo, hhi⟩
+  have hsqrt_bounds : ∀ κ ∈ Set.Ioo (0 : ℝ) (1 / 2),
+      Real.sqrt (8 / Real.log 2) * Real.sqrt (Real.log (1 / κ)) ≤ Real.sqrt (n κ : ℝ) ∧
+      Real.sqrt (n κ : ℝ) ≤ Real.sqrt (9 / Real.log 2) * Real.sqrt (Real.log (1 / κ)) := by
+    intro κ hκ
+    have hb := hn_bounds κ hκ
+    rw [← Real.sqrt_mul (by positivity), ← Real.sqrt_mul (by positivity)]
+    exact ⟨Real.sqrt_le_sqrt hb.1, Real.sqrt_le_sqrt hb.2⟩
+  refine ⟨n, α, β, b, ?_, ?_, ?_, ?_, ?_⟩
+  · intro κ hκ0 hκ1
+    refine ⟨?_, ?_⟩
+    · intro Ω _ μ _ m J hJ w hw
+      exact (JL.Asymptotic.asymptotic_dense_jl hq hκ0 hκ1 J hJ).1 w hw
+    · intro Ω _ μ _ m J hJ w θ hθ hθq hw_bal hwθ
+      exact (JL.Asymptotic.asymptotic_dense_jl hq hκ0 hκ1 J hJ).2 w θ hθ hθq hw_bal hwθ
+  · exact ⟨8 / Real.log 2, 9 / Real.log 2, by positivity, by positivity,
+      eventually_of_mem hIoo_half hn_bounds⟩
+  · refine ⟨Real.sqrt (8 / Real.log 2) / 4, Real.sqrt (9 / Real.log 2) / 4, by positivity, by positivity,
+      eventually_of_mem hIoo_half fun κ hκ => ?_⟩
+    have hs := hsqrt_bounds κ hκ
+    dsimp only [α]; constructor <;> linarith
+  · refine ⟨2 * Real.sqrt (8 / Real.log 2), 2 * Real.sqrt (9 / Real.log 2), by positivity, by positivity,
+      eventually_of_mem hIoo_half fun κ hκ => ?_⟩
+    have hs := hsqrt_bounds κ hκ
+    dsimp only [β]; constructor <;> linarith
+  · refine ⟨64 * Real.sqrt (8 / Real.log 2), 64 * Real.sqrt (9 / Real.log 2), by positivity, by positivity,
+      eventually_of_mem hIoo_half fun κ hκ => ?_⟩
+    have hs := hsqrt_bounds κ hκ
+    dsimp only [b]; constructor <;> linarith
+
+/-- Legacy regime tag for Conjecture 1 (preserved for API compatibility; the conjecture itself is
+now unconditionally proved with 0 axioms by `conjecture1_proved`). -/
 def conjecture1Regime : JL.JLRegime := JL.JLRegime.conjectured
 
 end JL.Research

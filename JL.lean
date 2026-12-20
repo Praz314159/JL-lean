@@ -24,4 +24,8 @@ import JL.KaneNelsonMoments
 import JL.KaneNelsonCase1
 import JL.KaneNelsonUpperTail
 import JL.StructuredKaneNelson
+import JL.DenseImpossibility
+import JL.AsymptoticJL
+import JL.AsymptoticKN
+import JL.ComposedKNModular
 import JL.LNP

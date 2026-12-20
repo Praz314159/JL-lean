@@ -809,7 +809,7 @@ theorem knMatrix_modq_soundness_1024 {Ω : Type*} [MeasurableSpace Ω] {μ : Mea
     {h : Fin 32 → Fin m → Ω → Fin 32} {σ : Fin 32 → Fin m → Ω → ℤ}
     (hM : IsKNMatrix h σ μ) (w : Fin m → ℤ) (θ : ℝ)
     (hθ : 0 < θ) (hθq : θ ≤ (q : ℝ) / 56000)
-    (hw_lt : ∀ j : Fin m, |(w j : ℝ)| < (q : ℝ) / 2)
+    (hw_le : ∀ j : Fin m, |(w j : ℝ)| ≤ (q : ℝ) / 2)
     (hwθ : θ ≤ l2Norm w) :
     μ.real {ω | knMatrixModL2Norm h σ w q ω ≤ Real.sqrt 5 * θ} ≤ (2 : ℝ) ^ (-(128 : ℤ)) := by
   have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq
@@ -930,7 +930,7 @@ theorem knMatrix_modq_soundness_1024 {Ω : Type*} [MeasurableSpace Ω] {μ : Mea
           rw [hrest_eq]
           exact ((hM.block b).indep_hash_rest j0).comp (φ := id) (ψ := restFn)
             measurable_id Measurable.of_discrete
-        have h2 := knBlock_case2_perBlock hq (h b) (σ b) w j0 (hw_lt j0) hw0_gt
+        have h2 := knBlock_case2_perBlock hq (h b) (σ b) w j0 (hw_le j0) hw0_gt
           ((hM.block b).hash_unif j0) ((hM.block b).sign_rad j0) hRestMeas hRestIndep
         have hsub_b : {ω | knBlockVec (h b) (σ b) w ω ∈ T b} ⊆
             {ω | ∀ r : Fin 32, |(centeredMod q (knBlockCoord (h b) (σ b) w r ω) : ℝ)| ≤ Real.sqrt 5 * θ} := by

@@ -2085,7 +2085,7 @@ Bundles both halves needed by lattice-based zero-knowledge proof systems (RoKoko
 Greyhound) for `n = 1024 = 32 × 32`, with **0 axioms** and **0 `sorry`**:
 1. **Completeness (ℓ₂ upper tail over `ℤ`):** for every `w : Fin m → ℤ`,
    `Pr[11 · ‖w‖₂ < ‖J w‖₂] ≤ 2⁻¹²⁸`.
-2. **Mod-`q` soundness (ℓ₂ lower tail modulo `q`):** for every `q > 0`, every `w ∈ (-q/2, q/2)^m`,
+2. **Mod-`q` soundness (ℓ₂ lower tail modulo `q`):** for every `q > 0`, every `w ∈ [-q/2, q/2]^m`,
    and every `0 < θ ≤ q / 56000` with `θ ≤ ‖w‖₂`:
    `Pr[‖J w mod q‖₂ ≤ √5 · θ] ≤ 2⁻¹²⁸`. -/
 theorem knMatrix_complete_and_sound_1024 {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
@@ -2095,7 +2095,7 @@ theorem knMatrix_complete_and_sound_1024 {Ω : Type*} [MeasurableSpace Ω] {μ :
     (∀ w : Fin m → ℤ,
       μ.real {ω | 11 * l2Norm w < knMatrixL2Norm h σ w ω} ≤ (2 : ℝ) ^ (-(128 : ℤ))) ∧
     (∀ (q : ℕ), 0 < q → ∀ (w : Fin m → ℤ) (θ : ℝ),
-      (∀ j, |(w j : ℝ)| < (q : ℝ) / 2) → 0 < θ → θ ≤ (q : ℝ) / 56000 → θ ≤ l2Norm w →
+      (∀ j, |(w j : ℝ)| ≤ (q : ℝ) / 2) → 0 < θ → θ ≤ (q : ℝ) / 56000 → θ ≤ l2Norm w →
       μ.real {ω | knMatrixModL2Norm h σ w q ω ≤ Real.sqrt 5 * θ} ≤ (2 : ℝ) ^ (-(128 : ℤ))) :=
   ⟨fun w => knMatrix_upper_tail_1024 hM w,
    fun _ hq w θ hw hθ hθq hlong => knMatrix_modq_soundness_1024 hq hM w θ hθ hθq hw hlong⟩

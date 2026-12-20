@@ -210,14 +210,53 @@ theorem centeredMod_eq_self_of_abs_lt {q : ℕ} (_hq : 0 < q) {z : ℤ}
     rw [hmod, if_neg (by omega)]
     ring
 
+/-- Exact modular magnitude identity up to the even-`q` endpoint: if `0 < q` and `|(z : ℝ)| ≤ q / 2`,
+then `|(centeredMod q z : ℝ)| = |(z : ℝ)|`. -/
+theorem abs_centeredMod_eq_of_abs_le {q : ℕ} (hq : 0 < q) {z : ℤ}
+    (hz : |(z : ℝ)| ≤ (q : ℝ) / 2) :
+    |(centeredMod q z : ℝ)| = |(z : ℝ)| := by
+  rcases lt_or_eq_of_le hz with hlt | heq
+  · rw [centeredMod_eq_self_of_abs_lt hq hlt]
+  · have h2 : 2 * |(z : ℝ)| = (q : ℝ) := by linarith
+    have h2z : (2 : ℤ) * |z| = (q : ℤ) := by exact_mod_cast h2
+    have habs_nat : (z.natAbs : ℤ) = |z| := Int.natCast_natAbs z
+    have hq_even : q = 2 * z.natAbs := by omega
+    have hbmod : centeredMod q z = -(z.natAbs : ℤ) := by
+      unfold centeredMod Int.bmod
+      rcases Int.natAbs_eq z with hz_pos | hz_neg
+      · have hmod : z % (q : ℤ) = (z.natAbs : ℤ) := by
+          rw [hz_pos, hq_even]
+          exact Int.emod_eq_of_lt (by omega) (by omega)
+        rw [hmod]
+        dsimp only
+        rw [if_neg (by omega)]
+        omega
+      · have hmod : z % (q : ℤ) = (z.natAbs : ℤ) := by
+          rw [hz_neg, hq_even]
+          have h1 : (-(z.natAbs : ℤ)) % ((2 * z.natAbs : ℕ) : ℤ) =
+              (-(z.natAbs : ℤ) + ((2 * z.natAbs : ℕ) : ℤ)) % ((2 * z.natAbs : ℕ) : ℤ) := by
+            rw [Int.add_emod_right]
+          rw [h1]
+          have h2' : -(z.natAbs : ℤ) + ((2 * z.natAbs : ℕ) : ℤ) = (z.natAbs : ℤ) := by omega
+          rw [h2']
+          have hlt : (z.natAbs : ℤ) < ((2 * z.natAbs : ℕ) : ℤ) := by omega
+          simpa [Int.natAbs_neg, Int.natAbs_natCast] using Int.emod_eq_of_lt (Nat.cast_nonneg _) hlt
+        rw [hmod]
+        dsimp only
+        rw [if_neg (by omega)]
+        omega
+    rw [hbmod]
+    simp only [Int.cast_neg, abs_neg, Int.cast_natCast, Nat.abs_cast]
+    rw [← Int.cast_natCast, Int.natCast_natAbs, Int.cast_abs]
+
 /-! ### 3. Case 2 (peaked mod-`q` witness): 5-line pigeonhole → `B⁻ˢ` -/
 
 /-- **Deterministic pigeonhole lemma for Case 2.**
-Fix any partial sum `v : Fin B → ℤ` and any witness coordinate `w₀` with `2c < |w₀| < q / 2`.
+Fix any partial sum `v : Fin B → ℤ` and any witness coordinate `w₀` with `2c < |w₀| ≤ q / 2`.
 At most ONE row `r ∈ Fin B` can keep every coordinate of `v + s · w₀ · eᵣ` within `≤ c` mod `q`
 (even if the sign `s ∈ {-1, 1}` is allowed to vary freely with `r`). -/
 theorem knBlock_at_most_one_row {B q : ℕ} (hq : 0 < q) (v : Fin B → ℤ) {w₀ : ℤ} {c : ℝ}
-    (hw_lt : |(w₀ : ℝ)| < (q : ℝ) / 2) (hw_gt : 2 * c < |(w₀ : ℝ)|)
+    (hw_le : |(w₀ : ℝ)| ≤ (q : ℝ) / 2) (hw_gt : 2 * c < |(w₀ : ℝ)|)
     {r₁ r₂ : Fin B} {s₁ s₂ : ℤ}
     (hs₁ : s₁ = -1 ∨ s₁ = 1)
     (h₁ : ∀ r', |(centeredMod q (v r' + if r' = r₁ then s₁ * w₀ else 0) : ℝ)| ≤ c)
@@ -233,12 +272,12 @@ theorem knBlock_at_most_one_row {B q : ℕ} (hq : 0 < q) (v : Fin B → ℤ) {w�
   rw [hdiff] at hsub
   have hsw_abs : |((s₁ * w₀ : ℤ) : ℝ)| = |(w₀ : ℝ)| := by
     rcases hs₁ with rfl | rfl <;> simp
-  have hsw_lt : |((s₁ * w₀ : ℤ) : ℝ)| < (q : ℝ) / 2 := by rwa [hsw_abs]
-  rw [centeredMod_eq_self_of_abs_lt hq hsw_lt, hsw_abs] at hsub
+  have hsw_le : |((s₁ * w₀ : ℤ) : ℝ)| ≤ (q : ℝ) / 2 := by rwa [hsw_abs]
+  rw [abs_centeredMod_eq_of_abs_le hq hsw_le, hsw_abs] at hsub
   linarith
 
 /-- **Case 2 per-block bound (`≤ 1 / B`).**
-If coordinate `j⋆` satisfies `2c < |w j⋆| < q/2`, `h j⋆` is uniform on `Fin B` and independent of
+If coordinate `j⋆` satisfies `2c < |w j⋆| ≤ q/2`, `h j⋆` is uniform on `Fin B` and independent of
 the pair `(rest_v, σ j⋆)` (where `rest_v` is the partial sum over all `j ≠ j⋆`), then the
 probability that all `B` rows of the block are `≤ c` mod `q` is at most `1 / B`.
 Zero conditional expectation needed: `knBlock_at_most_one_row` yields a deterministic target row
@@ -246,7 +285,7 @@ Zero conditional expectation needed: `knBlock_at_most_one_row` yields a determin
 theorem knBlock_case2_perBlock {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
     [IsProbabilityMeasure μ] {B m q : ℕ} (hq : 0 < q)
     (h : Fin m → Ω → Fin B) (σ : Fin m → Ω → ℤ) (w : Fin m → ℤ) (j0 : Fin m) {c : ℝ}
-    (hw_lt : |(w j0 : ℝ)| < (q : ℝ) / 2) (hw_gt : 2 * c < |(w j0 : ℝ)|)
+    (hw_le : |(w j0 : ℝ)| ≤ (q : ℝ) / 2) (hw_gt : 2 * c < |(w j0 : ℝ)|)
     (hUnif : IsUniformFin (h j0) μ)
     (hSig : IsRademacherInt (σ j0) μ)
     (hRestMeas : Measurable (fun ω => fun r : Fin B =>
@@ -289,7 +328,7 @@ theorem knBlock_case2_perBlock {Ω : Type*} [MeasurableSpace Ω] {μ : Measure �
     have hgood_pick : good (aux ω) (pick (aux ω)) := by
       simp only [pick, dif_pos hex]
       exact Classical.choose_spec hex
-    exact knBlock_at_most_one_row hq (rest ω) hw_lt hw_gt hσω hgood_self hgood_pick
+    exact knBlock_at_most_one_row hq (rest ω) hw_le hw_gt hσω hgood_self hgood_pick
   -- Bound the bad event by `μ.real {ω | h j0 ω = pick (aux ω)}`.
   have hstep1 : μ.real {ω | ∀ r : Fin B, |(centeredMod q (knBlockCoord h σ w r ω) : ℝ)| ≤ c} ≤
       μ.real {ω | h j0 ω = pick (aux ω)} := by
