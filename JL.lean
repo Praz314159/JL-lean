@@ -29,3 +29,6 @@ import JL.AsymptoticJL
 import JL.AsymptoticKN
 import JL.ComposedKNModular
 import JL.LNP
+import JL.SisFloor
+import JL.Bin1CramerChernoff
+import JL.ComposedBin1Modular
