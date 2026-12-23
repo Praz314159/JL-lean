@@ -1464,16 +1464,102 @@ theorem binom_256_half_ge_232_le_half {Ω : Type} [MeasurableSpace Ω] {μ : Mea
   have hprob : μ.real {ω | (9 : ℝ) ^ 232 ≤ ∏ i : Fin 256, Z i ω} ≤ (5 : ℝ) ^ 256 / (9 : ℝ) ^ 232 := by
     rw [le_div_iff₀ (by positivity : (0 : ℝ) < (9 : ℝ) ^ 232), mul_comm]
     exact hmarkov.trans hE_le
-  have hnum : (5 : ℝ) ^ 256 / (9 : ℝ) ^ 232 ≤ (1 / 2 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) := by
-    rw [show (1 / 2 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) = ((2 : ℝ) ^ 129)⁻¹ by norm_num,
+  have hnum : (5 : ℝ) ^ 256 / (9 : ℝ) ^ 232 ≤ (1 / 256 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) := by
+    rw [show (1 / 256 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) = ((2 : ℝ) ^ 136)⁻¹ by norm_num,
       div_le_iff₀ (by positivity : (0 : ℝ) < (9 : ℝ) ^ 232),
-      ← div_eq_inv_mul, le_div_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ 129)]
+      ← div_eq_inv_mul, le_div_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ 136)]
     have h8 : (5 : ℝ) ^ 32 * (2 : ℝ) ^ 17 ≤ (9 : ℝ) ^ 29 := by norm_num
     have hpow := pow_le_pow_left₀ (by positivity) h8 8
     rw [mul_pow, ← pow_mul, ← pow_mul, ← pow_mul] at hpow
-    have h2 : (2 : ℝ) ^ 129 ≤ (2 : ℝ) ^ (17 * 8) := pow_le_pow_right₀ (by norm_num) (by norm_num)
-    have hmul := mul_le_mul_of_nonneg_left h2 (by positivity : (0 : ℝ) ≤ (5 : ℝ) ^ 256)
     linarith [show (5 : ℝ) ^ (32 * 8) = (5 : ℝ) ^ 256 by norm_num,
+      show (2 : ℝ) ^ (17 * 8) = (2 : ℝ) ^ 136 by norm_num,
+      show (9 : ℝ) ^ (29 * 8) = (9 : ℝ) ^ 232 by norm_num]
+  exact (measureReal_mono hsub).trans (hprob.trans (hnum.trans (by
+    have hpos : (0 : ℝ) ≤ (2 : ℝ) ^ (-(128 : ℤ)) := by positivity
+    linarith)))
+
+theorem binom_256_half_ge_232_le_256th {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {X : Fin 256 → Ω → ℤ}
+    (hInd : iIndepFun X μ) (hMeas : ∀ i, AEMeasurable (X i) μ)
+    (P : ℤ → Prop) [DecidablePred P]
+    (hrow : ∀ i : Fin 256, μ.real {ω | P (X i ω)} ≤ 1 / 2) :
+    μ.real {ω | (232 : ℝ) ≤ ∑ i : Fin 256, if P (X i ω) then (1 : ℝ) else 0} ≤
+      (1 / 256 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) := by
+  let g : ℤ → ℝ := fun z => if P z then 9 else 1
+  let Z : Fin 256 → Ω → ℝ := fun i ω => g (X i ω)
+  have hZ_ind : iIndepFun Z μ := hInd.comp (fun _ => g) (fun _ => Measurable.of_discrete)
+  have hZ_ae : ∀ i, AEMeasurable (Z i) μ := fun i =>
+    (Measurable.of_discrete (f := g)).comp_aemeasurable (hMeas i)
+  have hZ_nn : ∀ i ω, 0 ≤ Z i ω := fun i ω => by dsimp only [Z, g]; split_ifs <;> norm_num
+  have hZ_le9 : ∀ i ω, Z i ω ≤ 9 := fun i ω => by dsimp only [Z, g]; split_ifs <;> norm_num
+  have hprod_int : Integrable (fun ω => ∏ i : Fin 256, Z i ω) μ := by
+    refine Integrable.mono' (integrable_const ((9 : ℝ) ^ 256))
+      (Finset.aemeasurable_fun_prod Finset.univ fun i _ => hZ_ae i).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun ω => ?_)
+    rw [Real.norm_of_nonneg (Finset.prod_nonneg fun i _ => hZ_nn i ω)]
+    calc ∏ i : Fin 256, Z i ω ≤ ∏ _i : Fin 256, (9 : ℝ) :=
+          Finset.prod_le_prod (fun i _ => hZ_nn i ω) (fun i _ => hZ_le9 i ω)
+      _ = (9 : ℝ) ^ 256 := by simp
+  have hrow_E : ∀ i : Fin 256, ∫ ω, Z i ω ∂μ ≤ 5 := by
+    intro i
+    have hS_meas : NullMeasurableSet {ω | P (X i ω)} μ :=
+      (hMeas i).nullMeasurableSet_preimage (MeasurableSet.of_discrete (s := {z | P z}))
+    have hrew : Z i = fun ω => (1 : ℝ) + Set.indicator {ω | P (X i ω)} (fun _ => (8 : ℝ)) ω := by
+      funext ω; dsimp only [Z, g]; by_cases h : P (X i ω)
+      · simp [h]; norm_num
+      · simp [h]
+    rw [hrew, integral_add (integrable_const 1) ((integrable_const 8).indicator₀ hS_meas),
+      integral_const, integral_indicator₀ hS_meas, setIntegral_const]
+    simp only [probReal_univ, smul_eq_mul, one_mul]
+    linarith [hrow i]
+  have hE_le : ∫ ω, (∏ i : Fin 256, Z i ω) ∂μ ≤ (5 : ℝ) ^ 256 := by
+    rw [hZ_ind.integral_fun_prod_eq_prod_integral (fun i => (hZ_ae i).aestronglyMeasurable)]
+    calc ∏ i : Fin 256, ∫ ω, Z i ω ∂μ
+        ≤ ∏ _i : Fin 256, (5 : ℝ) :=
+          Finset.prod_le_prod (fun i _ => integral_nonneg fun ω => hZ_nn i ω) (fun i _ => hrow_E i)
+      _ = (5 : ℝ) ^ 256 := by simp
+  have hsub : {ω | (232 : ℝ) ≤ ∑ i : Fin 256, if P (X i ω) then (1 : ℝ) else 0} ⊆
+      {ω | (9 : ℝ) ^ 232 ≤ ∏ i : Fin 256, Z i ω} := by
+    intro ω hω
+    simp only [Set.mem_setOf_eq] at hω ⊢
+    let hit : Finset (Fin 256) := Finset.univ.filter fun i => P (X i ω)
+    have hcard : 232 ≤ hit.card := by
+      have hsum : (∑ i : Fin 256, if P (X i ω) then (1 : ℝ) else 0) = (hit.card : ℝ) := by
+        simp [hit]
+      rw [hsum] at hω
+      exact_mod_cast hω
+    have hprod_eq : ∏ i : Fin 256, Z i ω = (9 : ℝ) ^ hit.card := by
+      have hsplit : ∏ i : Fin 256, Z i ω = (∏ i ∈ hit, Z i ω) * (∏ i ∈ hitᶜ, Z i ω) := by
+        rw [← Finset.prod_union disjoint_compl_right, Finset.union_compl]
+      rw [hsplit]
+      have h1 : ∏ i ∈ hit, Z i ω = (9 : ℝ) ^ hit.card := by
+        have : ∀ i ∈ hit, Z i ω = 9 := fun i hi => by
+          dsimp only [Z, g]; rw [if_pos (Finset.mem_filter.mp hi).2]
+        rw [Finset.prod_congr rfl this, Finset.prod_const]
+      have h2 : ∏ i ∈ hitᶜ, Z i ω = 1 := by
+        have : ∀ i ∈ hitᶜ, Z i ω = 1 := fun i hi => by
+          have hnot : ¬P (X i ω) := by
+            intro hp; exact (Finset.mem_compl.mp hi) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hp⟩)
+          dsimp only [Z, g]; rw [if_neg hnot]
+        rw [Finset.prod_congr rfl this, Finset.prod_const_one]
+      rw [h1, h2, mul_one]
+    rw [hprod_eq]
+    exact pow_le_pow_right₀ (by norm_num) hcard
+  have hmarkov := mul_meas_ge_le_integral_of_nonneg
+    (Filter.Eventually.of_forall fun ω => Finset.prod_nonneg fun i _ => hZ_nn i ω)
+    hprod_int ((9 : ℝ) ^ 232)
+  have hprob : μ.real {ω | (9 : ℝ) ^ 232 ≤ ∏ i : Fin 256, Z i ω} ≤ (5 : ℝ) ^ 256 / (9 : ℝ) ^ 232 := by
+    rw [le_div_iff₀ (by positivity : (0 : ℝ) < (9 : ℝ) ^ 232), mul_comm]
+    exact hmarkov.trans hE_le
+  have hnum : (5 : ℝ) ^ 256 / (9 : ℝ) ^ 232 ≤ (1 / 256 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) := by
+    rw [show (1 / 256 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) = ((2 : ℝ) ^ 136)⁻¹ by norm_num,
+      div_le_iff₀ (by positivity : (0 : ℝ) < (9 : ℝ) ^ 232),
+      ← div_eq_inv_mul, le_div_iff₀ (by positivity : (0 : ℝ) < (2 : ℝ) ^ 136)]
+    have h8 : (5 : ℝ) ^ 32 * (2 : ℝ) ^ 17 ≤ (9 : ℝ) ^ 29 := by norm_num
+    have hpow := pow_le_pow_left₀ (by positivity) h8 8
+    rw [mul_pow, ← pow_mul, ← pow_mul, ← pow_mul] at hpow
+    linarith [show (5 : ℝ) ^ (32 * 8) = (5 : ℝ) ^ 256 by norm_num,
+      show (2 : ℝ) ^ (17 * 8) = (2 : ℝ) ^ 136 by norm_num,
       show (9 : ℝ) ^ (29 * 8) = (9 : ℝ) ^ 232 by norm_num]
   exact (measureReal_mono hsub).trans (hprob.trans hnum)
 
@@ -1725,5 +1811,392 @@ theorem bin1_256_modq_soundness {Ω : Type} [MeasurableSpace Ω] {μ : Measure �
         _ ≤ (94 / 100 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) + (6 / 100 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) :=
             add_le_add hint_low (hW_le.trans h512_tiny)
         _ = (2 : ℝ) ^ (-(128 : ℤ)) := by ring
+
+/-! ### 6. 128-Nonce Rejection-Sampling Union-Bound Soundness (`BIN1_MAX_NONCE = 127`, `t = 22`, `S_proj < 2.50×`) -/
+
+/-- Exact Chernoff constant at `t = 22` for the 128-nonce union bound:
+`exp((23/10) * 22) * (5553/10000)^256 ≤ (1/256) * 2^{-128}` (exact LHS ≈ `2^{-144.25}`). -/
+private theorem chernoff_256_const_22_le :
+    Real.exp ((23 / 10 : ℝ) * 22) * (5553 / 10000 : ℝ) ^ 256 ≤
+      (1 / 256 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) := by
+  have heb := Real.exp_bound (x := (253 / 1280 : ℝ)) (by norm_num) (n := 6) (by norm_num)
+  have hexp_q : Real.exp (253 / 1280 : ℝ) ≤ 1219 / 1000 := by
+    have hle := (abs_sub_le_iff.mp heb).1
+    simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at hle
+    norm_num at hle
+    linarith
+  have hsqrt2 : Real.sqrt 2 ≤ 14143 / 10000 := by
+    rw [Real.sqrt_le_left (by norm_num)]; norm_num
+  have hbase : Real.exp (253 / 1280 : ℝ) * (5553 / 10000 : ℝ) * Real.sqrt 2 ≤ 96 / 100 := by
+    have h1 : Real.exp (253 / 1280 : ℝ) * (5553 / 10000 : ℝ) ≤ (1219 / 1000) * (5553 / 10000) :=
+      mul_le_mul_of_nonneg_right hexp_q (by norm_num)
+    have h2 : Real.exp (253 / 1280 : ℝ) * (5553 / 10000 : ℝ) * Real.sqrt 2 ≤
+        (1219 / 1000) * (5553 / 10000) * (14143 / 10000) :=
+      mul_le_mul h1 hsqrt2 (Real.sqrt_nonneg _) (by norm_num)
+    linarith [show (1219 / 1000 : ℝ) * (5553 / 10000) * (14143 / 10000) ≤ 96 / 100 by norm_num]
+  have hpow256 : (Real.exp (253 / 1280 : ℝ) * (5553 / 10000 : ℝ) * Real.sqrt 2) ^ 256 ≤
+      (96 / 100 : ℝ) ^ 256 :=
+    pow_le_pow_left₀ (by positivity) hbase 256
+  have hlhs_eq : (Real.exp (253 / 1280 : ℝ) * (5553 / 10000 : ℝ) * Real.sqrt 2) ^ 256 =
+      Real.exp ((23 / 10 : ℝ) * 22) * (5553 / 10000 : ℝ) ^ 256 * (2 : ℝ) ^ 128 := by
+    rw [mul_pow, mul_pow, ← Real.exp_nat_mul]
+    have h1 : ((256 : ℕ) : ℝ) * (253 / 1280 : ℝ) = (23 / 10 : ℝ) * 22 := by norm_num
+    have h2 : Real.sqrt 2 ^ 256 = (2 : ℝ) ^ 128 := by
+      rw [show (256 : ℕ) = 2 * 128 by rfl, pow_mul, Real.sq_sqrt (by norm_num)]
+    rw [h1, h2]
+  have hrhs_num : (96 / 100 : ℝ) ^ 256 ≤ 1 / 256 := by
+    have h16 : (96 / 100 : ℝ) ^ 16 ≤ 55 / 100 := by norm_num
+    have h256 : ((96 / 100 : ℝ) ^ 16) ^ 16 ≤ (55 / 100 : ℝ) ^ 16 :=
+      pow_le_pow_left₀ (by positivity) h16 16
+    have h16b : (55 / 100 : ℝ) ^ 16 ≤ 1 / 256 := by norm_num
+    rw [show (256 : ℕ) = 16 * 16 by rfl, pow_mul]
+    linarith
+  rw [hlhs_eq] at hpow256
+  have hmul := hpow256.trans hrhs_num
+  have hpos2 : (0 : ℝ) < (2 : ℝ) ^ 128 := by positivity
+  have hinv : (2 : ℝ) ^ (-(128 : ℤ)) = ((2 : ℝ) ^ 128)⁻¹ := by norm_num
+  rw [hinv]
+  calc Real.exp ((23 / 10 : ℝ) * 22) * (5553 / 10000 : ℝ) ^ 256
+      = (Real.exp ((23 / 10 : ℝ) * 22) * (5553 / 10000 : ℝ) ^ 256 * (2 : ℝ) ^ 128) *
+          ((2 : ℝ) ^ 128)⁻¹ := by field_simp [hpos2.ne']
+    _ ≤ (1 / 256 : ℝ) * ((2 : ℝ) ^ 128)⁻¹ := mul_le_mul_of_nonneg_right hmul (by positivity)
+
+/-- **Integer Lower Tail at `t = 22` (`≤ (1/256) * 2^{-128}`):**
+For EVERY width `m ≥ 1`, EVERY `J ← Bin₁^{256 × m}`, and EVERY nonzero `w : Fin m → ℤ`:
+`μ.real {ω | sqNorm (proj J w ω) ≤ 22 * sqNorm w} ≤ (1 / 256) * 2^{-128}`. -/
+theorem bin1_256_integer_lower_tail_22 {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {m : ℕ} {J : Ω → Matrix (Fin 256) (Fin m) ℤ}
+    (hJ : IsChiMatrix J μ) {w : Fin m → ℤ} (hw : w ≠ 0) :
+    μ.real {ω | sqNorm (proj J w ω) ≤ (22 : ℝ) * sqNorm w} ≤
+      (1 / 256 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) := by
+  have hsq_pos : 0 < sqNorm w := sqNorm_pos hw
+  have hnorm_pos : 0 < l2Norm w := Real.sqrt_pos.mpr hsq_pos
+  let u : Fin m → ℝ := fun j => (w j : ℝ) / l2Norm w
+  have hu : ∑ j : Fin m, u j ^ 2 = 1 := by
+    simp only [u, div_pow, ← Finset.sum_div]
+    change sqNorm w / l2Norm w ^ 2 = 1
+    rw [l2Norm_sq, div_self hsq_pos.ne']
+  set lam : ℝ := 23 / 10
+  let g : ℤ → ℝ := fun z => Real.exp (-lam * ((z : ℝ) / l2Norm w) ^ 2)
+  let Z : Fin 256 → Ω → ℝ := fun i ω => g (projCoord J w i ω)
+  have hZ_ind : iIndepFun Z μ :=
+    (hJ.iIndepFun_projCoord w).comp (fun _ => g) (fun _ => Measurable.of_discrete)
+  have hZ_ae : ∀ i, AEMeasurable (Z i) μ := fun i =>
+    (Measurable.of_discrete (f := g)).comp_aemeasurable (aemeasurable_projCoord hJ w i)
+  have hZ_le1 : ∀ i ω, Z i ω ≤ 1 := fun i ω =>
+    Real.exp_le_one_iff.mpr (by nlinarith [sq_nonneg ((projCoord J w i ω : ℝ) / l2Norm w)])
+  have hZ_nn : ∀ i ω, 0 ≤ Z i ω := fun i ω => (Real.exp_pos _).le
+  have hprod_int : Integrable (fun ω => ∏ i : Fin 256, Z i ω) μ := by
+    refine Integrable.mono' (integrable_const (1 : ℝ))
+      (Finset.aemeasurable_fun_prod Finset.univ fun i _ => hZ_ae i).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun ω => ?_)
+    rw [Real.norm_of_nonneg (Finset.prod_nonneg fun i _ => hZ_nn i ω)]
+    exact Finset.prod_le_one (fun i _ => hZ_nn i ω) (fun i _ => hZ_le1 i ω)
+  have hprod_eq : ∫ ω, (∏ i : Fin 256, Z i ω) ∂μ = ∏ i : Fin 256, ∫ ω, Z i ω ∂μ :=
+    hZ_ind.integral_fun_prod_eq_prod_integral (fun i => (hZ_ae i).aestronglyMeasurable)
+  have hrow_le : ∀ i : Fin 256, ∫ ω, Z i ω ∂μ ≤ 5553 / 10000 := by
+    intro i
+    have heq : Z i = fun ω => Real.exp (-lam * (∑ j : Fin m, ((J ω i j : ℤ) : ℝ) * u j) ^ 2) := by
+      funext ω
+      simp only [Z, g, projCoord, proj, Matrix.mulVec, dotProduct, Int.cast_sum, Int.cast_mul,
+        Finset.sum_div, u]
+      congr 3; refine Finset.sum_congr rfl fun j _ => by ring
+    rw [heq]
+    exact chi_row_laplace_le_5553 hJ u hu i
+  have hE_le : ∫ ω, (∏ i : Fin 256, Z i ω) ∂μ ≤ (5553 / 10000 : ℝ) ^ 256 := by
+    rw [hprod_eq]
+    calc ∏ i : Fin 256, ∫ ω, Z i ω ∂μ
+        ≤ ∏ _i : Fin 256, (5553 / 10000 : ℝ) :=
+          Finset.prod_le_prod (fun i _ => integral_nonneg fun ω => hZ_nn i ω) (fun i _ => hrow_le i)
+      _ = (5553 / 10000 : ℝ) ^ 256 := by
+          rw [Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  have hsub : {ω | sqNorm (proj J w ω) ≤ (22 : ℝ) * sqNorm w} ⊆
+      {ω | Real.exp (-lam * (22 : ℝ)) ≤ ∏ i : Fin 256, Z i ω} := by
+    intro ω hω
+    simp only [Set.mem_setOf_eq] at hω ⊢
+    have hprod_exp : ∏ i : Fin 256, Z i ω = Real.exp (-lam * (sqNorm (proj J w ω) / sqNorm w)) := by
+      simp only [Z, g, ← Real.exp_sum, sqNorm, div_pow, l2Norm_sq, ← Finset.sum_div,
+        ← Finset.mul_sum, projCoord]
+    rw [hprod_exp]
+    apply Real.exp_le_exp.mpr
+    have hdiv : sqNorm (proj J w ω) / sqNorm w ≤ 22 := (div_le_iff₀ hsq_pos).mpr hω
+    dsimp only [lam]; linarith
+  have hmarkov := mul_meas_ge_le_integral_of_nonneg
+    (Filter.Eventually.of_forall fun ω => Finset.prod_nonneg fun i _ => hZ_nn i ω)
+    hprod_int (Real.exp (-lam * (22 : ℝ)))
+  have hprob : μ.real {ω | Real.exp (-lam * (22 : ℝ)) ≤ ∏ i : Fin 256, Z i ω} ≤
+      Real.exp (lam * (22 : ℝ)) * (5553 / 10000 : ℝ) ^ 256 := by
+    have hmul1 : Real.exp (-lam * (22 : ℝ)) * Real.exp (lam * (22 : ℝ)) = 1 := by
+      rw [← Real.exp_add]; simp
+    have hdiv : μ.real {ω | Real.exp (-lam * (22 : ℝ)) ≤ ∏ i : Fin 256, Z i ω} ≤
+        (∫ ω, ∏ i : Fin 256, Z i ω ∂μ) * Real.exp (lam * (22 : ℝ)) := by
+      have h1 := mul_le_mul_of_nonneg_right hmarkov (Real.exp_pos (lam * (22 : ℝ))).le
+      have h2 : Real.exp (-lam * (22 : ℝ)) *
+          μ.real {ω | Real.exp (-lam * (22 : ℝ)) ≤ ∏ i : Fin 256, Z i ω} *
+          Real.exp (lam * (22 : ℝ)) =
+          μ.real {ω | Real.exp (-lam * (22 : ℝ)) ≤ ∏ i : Fin 256, Z i ω} := by
+        calc _ = (Real.exp (-lam * (22 : ℝ)) * Real.exp (lam * (22 : ℝ))) *
+              μ.real {ω | Real.exp (-lam * (22 : ℝ)) ≤ ∏ i : Fin 256, Z i ω} := by ring
+          _ = _ := by rw [hmul1, one_mul]
+      linarith
+    calc μ.real {ω | Real.exp (-lam * (22 : ℝ)) ≤ ∏ i : Fin 256, Z i ω}
+        ≤ (∫ ω, ∏ i : Fin 256, Z i ω ∂μ) * Real.exp (lam * (22 : ℝ)) := hdiv
+      _ ≤ (5553 / 10000 : ℝ) ^ 256 * Real.exp (lam * (22 : ℝ)) :=
+          mul_le_mul_of_nonneg_right hE_le (Real.exp_pos _).le
+      _ = Real.exp (lam * (22 : ℝ)) * (5553 / 10000 : ℝ) ^ 256 := mul_comm _ _
+  exact (measureReal_mono hsub).trans (hprob.trans chernoff_256_const_22_le)
+
+/-- **Single-trial Modular Soundness at `t = 22` (`≤ (1/128) * 2^{-128}`):**
+provides exact 7-bit headroom for the 128-nonce rejection-sampling union bound (`BIN1_MAX_NONCE = 127`). -/
+theorem bin1_256_modq_soundness_22_128th {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {m q : ℕ} (hq : 0 < q)
+    {J : Ω → Matrix (Fin 256) (Fin m) ℤ} (hJ : IsChiMatrix J μ)
+    {w : Fin m → ℤ} {θ : ℝ} (hθ : 0 < θ) (hθq : θ ≤ (q : ℝ) / 1024)
+    (hw_bal : ∀ j : Fin m, (w j : ℝ) ∈ Set.Icc (-(q : ℝ) / 2) ((q : ℝ) / 2))
+    (hwθ : θ ≤ l2Norm w) :
+    μ.real {ω | projModL2Norm J w q ω ≤ Real.sqrt (22 : ℝ) * θ} ≤
+      (1 / 128 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) := by
+  have hqpos : (0 : ℝ) < (q : ℝ) := Nat.cast_pos.mpr hq
+  have hw_ne : w ≠ 0 := by
+    intro h0; have : l2Norm w = 0 := by rw [h0, l2Norm, sqNorm]; simp
+    linarith
+  let c : ℝ := (105 / 100 : ℝ) * θ
+  have hc_pos : 0 < c := by positivity
+  have hlift : (∀ i : Fin 256, μ.real {ω | |(centeredMod q (projCoord J w i ω) : ℝ)| ≤ c} ≤ 1 / 2) →
+      μ.real {ω | projModL2Norm J w q ω ≤ Real.sqrt (22 : ℝ) * θ} ≤
+        (1 / 128 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) := by
+    intro hrow
+    have hsub : {ω | projModL2Norm J w q ω ≤ Real.sqrt (22 : ℝ) * θ} ⊆
+        {ω | (232 : ℝ) ≤ ∑ i : Fin 256,
+          if |(centeredMod q (projCoord J w i ω) : ℝ)| ≤ c then (1 : ℝ) else 0} := by
+      intro ω hω
+      simp only [Set.mem_setOf_eq, projModL2Norm] at hω ⊢
+      have hsq : ∑ i : Fin 256, ((centeredMod q (projCoord J w i ω) : ℝ)) ^ 2 ≤ (22 : ℝ) * θ ^ 2 := by
+        have h2 := pow_le_pow_left₀ (l2Norm_nonneg _) hω 2
+        rw [l2Norm_sq, mul_pow, Real.sq_sqrt (by norm_num)] at h2
+        simpa [sqNorm, projCoord] using h2
+      by_contra hlt
+      push Not at hlt
+      have hgt24 : (24 : ℝ) < ∑ i : Fin 256,
+          if |(centeredMod q (projCoord J w i ω) : ℝ)| ≤ c then (0 : ℝ) else 1 := by
+        have htot : (∑ i : Fin 256, if |(centeredMod q (projCoord J w i ω) : ℝ)| ≤ c then (1 : ℝ) else 0) +
+            (∑ i : Fin 256, if |(centeredMod q (projCoord J w i ω) : ℝ)| ≤ c then (0 : ℝ) else 1) = 256 := by
+          rw [← Finset.sum_add_distrib]
+          have h1 : ∀ i : Fin 256,
+              (if |(centeredMod q (projCoord J w i ω) : ℝ)| ≤ c then (1 : ℝ) else 0) +
+              (if |(centeredMod q (projCoord J w i ω) : ℝ)| ≤ c then (0 : ℝ) else 1) = 1 := fun i => by
+            split_ifs <;> norm_num
+          simp [h1]
+        linarith
+      let bad : Finset (Fin 256) := Finset.univ.filter fun i => ¬(|(centeredMod q (projCoord J w i ω) : ℝ)| ≤ c)
+      have hbad_eq : (∑ i : Fin 256, if |(centeredMod q (projCoord J w i ω) : ℝ)| ≤ c then (0 : ℝ) else 1) =
+          (bad.card : ℝ) := by
+        have : ∀ i : Fin 256, (if |(centeredMod q (projCoord J w i ω) : ℝ)| ≤ c then (0 : ℝ) else (1 : ℝ)) =
+            if ¬(|(centeredMod q (projCoord J w i ω) : ℝ)| ≤ c) then (1 : ℝ) else 0 := fun i => by
+          split_ifs <;> rfl
+        simp [this, bad]
+      rw [hbad_eq] at hgt24
+      have hbad_nat : 25 ≤ bad.card := by
+        have : (24 : ℕ) < bad.card := by exact_mod_cast hgt24
+        omega
+      have hlow : (25 : ℝ) * c ^ 2 ≤ ∑ i : Fin 256, ((centeredMod q (projCoord J w i ω) : ℝ)) ^ 2 := by
+        calc (25 : ℝ) * c ^ 2 ≤ (bad.card : ℝ) * c ^ 2 :=
+              mul_le_mul_of_nonneg_right (by exact_mod_cast hbad_nat) (sq_nonneg _)
+          _ = ∑ _i ∈ bad, c ^ 2 := by simp [Finset.sum_const, nsmul_eq_mul]
+          _ ≤ ∑ i ∈ bad, ((centeredMod q (projCoord J w i ω) : ℝ)) ^ 2 := by
+              refine Finset.sum_le_sum fun i hi => ?_
+              have hci : c < |(centeredMod q (projCoord J w i ω) : ℝ)| := not_le.mp (Finset.mem_filter.mp hi).2
+              rw [← sq_abs (centeredMod q (projCoord J w i ω) : ℝ)]
+              exact pow_le_pow_left₀ hc_pos.le hci.le 2
+          _ ≤ ∑ i : Fin 256, ((centeredMod q (projCoord J w i ω) : ℝ)) ^ 2 :=
+              Finset.sum_le_univ_sum_of_nonneg fun _ => sq_nonneg _
+      have hc2 : (25 : ℝ) * c ^ 2 = (275625 / 10000 : ℝ) * θ ^ 2 := by dsimp only [c]; ring
+      nlinarith [sq_pos_of_pos hθ]
+    have hbin := binom_256_half_ge_232_le_256th (hJ.iIndepFun_projCoord w) (aemeasurable_projCoord hJ w)
+      (fun z => |(centeredMod q z : ℝ)| ≤ c) hrow
+    exact (measureReal_mono hsub).trans (hbin.trans (by
+      have hpos : (0 : ℝ) ≤ (2 : ℝ) ^ (-(128 : ℤ)) := by positivity
+      linarith))
+  by_cases hR1 : ∃ j : Fin m, 2 * c < |(w j : ℝ)|
+  · obtain ⟨j0, hj0⟩ := hR1
+    refine hlift fun i => ?_
+    have hw_j0 : |(w j0 : ℝ)| ≤ (q : ℝ) / 2 := abs_le.mpr ⟨by linarith [(hw_bal j0).1], (hw_bal j0).2⟩
+    exact chi_peaked_perRow_le_half hq hJ w i j0 hw_j0 hj0
+  · push Not at hR1
+    by_cases hR2 : (q : ℝ) / 64 < l2Norm w
+    · refine hlift fun i => ?_
+      have hinf : ∀ j : Fin m, Real.pi * (128 : ℝ) * |(w j : ℝ)| / (q : ℝ) ≤ Real.pi / 2 := by
+        intro j
+        have h1 : |(w j : ℝ)| ≤ 2 * c := hR1 j
+        have h2 : (128 : ℝ) * (2 * c) ≤ (q : ℝ) / 2 := by dsimp only [c]; linarith
+        have h3 : Real.pi * (128 : ℝ) * |(w j : ℝ)| ≤ Real.pi * ((q : ℝ) / 2) := by
+          nlinarith [Real.pi_pos]
+        rw [div_le_iff₀ hqpos]; linarith
+      have hsmall : Real.pi * (128 : ℝ) * c / (q : ℝ) < Real.pi / 2 := by
+        have h2 : (128 : ℝ) * c < (q : ℝ) / 4 := by dsimp only [c]; linarith
+        rw [div_lt_iff₀ hqpos]; nlinarith [Real.pi_pos]
+      have hfejer := chi_row_fejer_bound_sharp (L := 128) (by norm_num) hq J hJ w i hc_pos.le hinf hsmall
+      have harg_le : Real.pi * (128 : ℝ) * c / (q : ℝ) ≤ 42 / 100 := by
+        have hpi_lt : Real.pi < 315 / 100 := by linarith [Real.pi_lt_d2]
+        have hc_le : 128 * c ≤ (13125 / 100000 : ℝ) * (q : ℝ) := by dsimp only [c]; linarith
+        rw [div_le_iff₀ hqpos]; nlinarith [Real.pi_pos]
+      have harg_nn : 0 ≤ Real.pi * (128 : ℝ) * c / (q : ℝ) := by positivity
+      have hcos_ge : (9 / 10 : ℝ) ≤ Real.cos (Real.pi * (128 : ℝ) * c / (q : ℝ)) := by
+        have h1 := Real.one_sub_sq_div_two_le_cos (x := Real.pi * (128 : ℝ) * c / (q : ℝ))
+        have hsq : (Real.pi * (128 : ℝ) * c / (q : ℝ)) ^ 2 ≤ (42 / 100 : ℝ) ^ 2 :=
+          pow_le_pow_left₀ harg_nn harg_le 2
+        linarith
+      have hcos2_ge : (81 / 100 : ℝ) ≤ Real.cos (Real.pi * (128 : ℝ) * c / (q : ℝ)) ^ 2 := by
+        have := pow_le_pow_left₀ (by norm_num : (0 : ℝ) ≤ 9 / 10) hcos_ge 2
+        linarith
+      set a : ℝ := Real.pi ^ 2 * sqNorm w / (q : ℝ) ^ 2
+      have ha_gt : Real.pi ^ 2 / 4096 < a := by
+        have hsq_gt : ((q : ℝ) / 64) ^ 2 < sqNorm w := by
+          rw [← l2Norm_sq]; exact pow_lt_pow_left₀ hR2 (by positivity) (by norm_num)
+        dsimp only [a]
+        rw [div_lt_div_iff₀ (by norm_num) (by positivity)]
+        have hpi2 : 0 < Real.pi ^ 2 := sq_pos_of_pos Real.pi_pos
+        nlinarith [show ((q : ℝ) / 64) ^ 2 = (q : ℝ) ^ 2 / 4096 by ring]
+      have ha_pos : 0 < a := lt_trans (by positivity) ha_gt
+      have hsum_le := fejer_gaussian_sum_le ha_pos 128
+      have hsum_eq : (∑ u ∈ Finset.Ico (1 : ℕ) 128,
+          Real.exp (-(Real.pi ^ 2 * (u : ℝ) ^ 2 * sqNorm w / (q : ℝ) ^ 2))) =
+          ∑ u ∈ Finset.Ico (1 : ℕ) 128, Real.exp (-(a * (u : ℝ) ^ 2)) := by
+        refine Finset.sum_congr rfl fun u _ => by congr 1; dsimp only [a]; ring
+      rw [hsum_eq] at hfejer
+      have hsqrt_le : Real.sqrt (Real.pi / a) ≤ 37 := by
+        rw [Real.sqrt_le_left (by norm_num)]
+        have hpi_gt : (314 / 100 : ℝ) < Real.pi := by linarith [Real.pi_gt_d2]
+        have h1 : Real.pi / a ≤ 4096 / Real.pi := by
+          rw [div_le_div_iff₀ ha_pos Real.pi_pos]
+          have := mul_lt_mul_of_pos_right ha_gt (by norm_num : (0 : ℝ) < 4096)
+          have h4096 : Real.pi ^ 2 / 4096 * 4096 = Real.pi ^ 2 := by ring
+          linarith
+        have h2 : 4096 / Real.pi ≤ 37 ^ 2 := by
+          rw [div_le_iff₀ Real.pi_pos]; linarith
+        linarith
+      have hnum_le : 1 + 2 * ∑ u ∈ Finset.Ico (1 : ℕ) 128, Real.exp (-(a * (u : ℝ) ^ 2)) ≤ 38 := by
+        linarith [hsum_le, hsqrt_le]
+      have hden_ge : (128 : ℝ) * (81 / 100) ≤ (128 : ℝ) * Real.cos (Real.pi * (128 : ℝ) * c / (q : ℝ)) ^ 2 :=
+        mul_le_mul_of_nonneg_left hcos2_ge (by norm_num)
+      have hfrac_le : (1 + 2 * ∑ u ∈ Finset.Ico (1 : ℕ) 128, Real.exp (-(a * (u : ℝ) ^ 2))) /
+          ((128 : ℝ) * Real.cos (Real.pi * (128 : ℝ) * c / (q : ℝ)) ^ 2) ≤ 1 / 2 := by
+        rw [div_le_iff₀ (by linarith)]
+        linarith
+      exact hfejer.trans hfrac_le
+    · push Not at hR2
+      have hwrap_row : ∀ i : Fin 256,
+          μ.real {ω | (q : ℝ) / 2 < |(rowInner J w i ω)|} ≤ 2 * Real.exp (-512) := by
+        intro i
+        have hsg := n0_rowSubgaussian μ J hJ w i
+        have hpos_v : (0 : ℝ) < sqNorm w := sqNorm_pos hw_ne
+        have htail_pos := hsg.measure_ge_le (ε := (q : ℝ) / 2) (by positivity)
+        have htail_neg := hsg.neg.measure_ge_le (ε := (q : ℝ) / 2) (by positivity)
+        have hsub_abs : {ω | (q : ℝ) / 2 < |rowInner J w i ω|} ⊆
+            {ω | (q : ℝ) / 2 ≤ rowInner J w i ω} ∪ {ω | (q : ℝ) / 2 ≤ (-rowInner J w i) ω} := by
+          intro ω hω; simp only [Set.mem_setOf_eq, Set.mem_union, Pi.neg_apply] at hω ⊢
+          rcases lt_abs.mp hω with h | h
+          · exact Or.inl h.le
+          · exact Or.inr h.le
+        have hexp_le : Real.exp (-((q : ℝ) / 2) ^ 2 / (2 * (((sqNorm w).toNNReal : ℝ≥0) : ℝ))) ≤ Real.exp (-512) := by
+          have hcast : (((sqNorm w).toNNReal : ℝ≥0) : ℝ) = sqNorm w :=
+            Real.coe_toNNReal _ (sqNorm_nonneg w)
+          rw [hcast]
+          have hsq_le : sqNorm w ≤ ((q : ℝ) / 64) ^ 2 := by
+            rw [← l2Norm_sq]; exact pow_le_pow_left₀ (l2Norm_nonneg _) hR2 2
+          apply Real.exp_le_exp.mpr
+          have h1 : (512 : ℝ) * (2 * sqNorm w) ≤ ((q : ℝ) / 2) ^ 2 := by nlinarith
+          have h2 : (512 : ℝ) ≤ ((q : ℝ) / 2) ^ 2 / (2 * sqNorm w) :=
+            (le_div_iff₀ (by positivity)).mpr h1
+          have hneg : -((q : ℝ) / 2) ^ 2 / (2 * sqNorm w) = -(((q : ℝ) / 2) ^ 2 / (2 * sqNorm w)) := by ring
+          linarith
+        have h1 : μ.real {ω | (q : ℝ) / 2 ≤ rowInner J w i ω} ≤ Real.exp (-512) :=
+          htail_pos.trans hexp_le
+        have h2 : μ.real {ω | (q : ℝ) / 2 ≤ (-rowInner J w i) ω} ≤ Real.exp (-512) :=
+          htail_neg.trans hexp_le
+        exact (measureReal_mono hsub_abs).trans ((measureReal_union_le _ _).trans (by linarith))
+      let W : Set Ω := ⋃ i : Fin 256, {ω | (q : ℝ) / 2 < |rowInner J w i ω|}
+      have hsub_tot : {ω | projModL2Norm J w q ω ≤ Real.sqrt (22 : ℝ) * θ} ⊆
+          {ω | sqNorm (proj J w ω) ≤ (22 : ℝ) * sqNorm w} ∪ W := by
+        intro ω hω
+        by_cases hW : ω ∈ W
+        · exact Or.inr hW
+        · left
+          simp only [Set.mem_setOf_eq, projModL2Norm] at hω ⊢
+          have hnowrap : ∀ i : Fin 256, |(centeredMod q (proj J w ω i) : ℝ)| = |((proj J w ω i : ℤ) : ℝ)| := by
+            intro i
+            have hi : ¬((q : ℝ) / 2 < |rowInner J w i ω|) := fun hc =>
+              hW (Set.mem_iUnion.mpr ⟨i, hc⟩)
+            exact abs_centeredMod_eq_of_abs_le_half_q hq (le_of_not_gt hi)
+          have hnorm_eq : l2Norm (fun i => centeredMod q (proj J w ω i)) = l2Norm (proj J w ω) := by
+            simp only [l2Norm, sqNorm]
+            congr 1; refine Finset.sum_congr rfl fun i _ => ?_
+            rw [← sq_abs, hnowrap i, sq_abs]
+          rw [hnorm_eq] at hω
+          have h2 := pow_le_pow_left₀ (l2Norm_nonneg _) hω 2
+          rw [l2Norm_sq, mul_pow, Real.sq_sqrt (by norm_num)] at h2
+          have hθ2 : θ ^ 2 ≤ sqNorm w := by
+            rw [← l2Norm_sq]; exact pow_le_pow_left₀ hθ.le hwθ 2
+          nlinarith
+      have hW_le : μ.real W ≤ 512 * Real.exp (-512) := by
+        calc μ.real W ≤ ∑ i : Fin 256, μ.real {ω | (q : ℝ) / 2 < |rowInner J w i ω|} :=
+              measureReal_iUnion_fintype_le _
+          _ ≤ ∑ _i : Fin 256, (2 * Real.exp (-512)) := Finset.sum_le_sum fun i _ => hwrap_row i
+          _ = 512 * Real.exp (-512) := by simp; ring
+      have h512_tiny : 512 * Real.exp (-512) ≤ (1 / 256 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) := by
+        have he4 : Real.exp (-4) ≤ 1 / 50 := by
+          have ht := exp_neg_le_inv_taylor (x := (4 : ℝ)) (by norm_num) (by norm_num : 0 < 10)
+          simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.factorial] at ht
+          norm_num at ht; linarith
+        have he512 : Real.exp (-512) ≤ (1 / 50 : ℝ) ^ 128 := by
+          rw [show (-512 : ℝ) = ((128 : ℕ) : ℝ) * (-4 : ℝ) by norm_num, Real.exp_nat_mul]
+          exact pow_le_pow_left₀ (Real.exp_pos _).le he4 128
+        have hinv : (2 : ℝ) ^ (-(128 : ℤ)) = (1 / 2 : ℝ) ^ 128 := by
+          rw [show (2 : ℝ) ^ (-(128 : ℤ)) = ((2 : ℝ) ^ 128)⁻¹ by norm_num, ← inv_pow, ← one_div]
+        rw [hinv]
+        have h50 : (512 : ℝ) * (1 / 50 : ℝ) ^ 128 ≤ (1 / 256 : ℝ) * (1 / 2 : ℝ) ^ 128 := by
+          have h25 : (512 : ℝ) ≤ (1 / 256 : ℝ) * (25 : ℝ) ^ 128 := by
+            have h1 : (25 : ℝ) ^ 5 ≤ (25 : ℝ) ^ 128 := pow_le_pow_right₀ (by norm_num) (by norm_num)
+            linarith [show (512 : ℝ) ≤ (1 / 256 : ℝ) * (25 : ℝ) ^ 5 by norm_num]
+          have hmul := mul_le_mul_of_nonneg_right h25 (by positivity : (0 : ℝ) ≤ (1 / 50 : ℝ) ^ 128)
+          have hsimp : (1 / 256 : ℝ) * (25 : ℝ) ^ 128 * (1 / 50 : ℝ) ^ 128 = (1 / 256 : ℝ) * (1 / 2 : ℝ) ^ 128 := by
+            rw [mul_assoc, ← mul_pow]; norm_num
+          linarith
+        linarith [mul_le_mul_of_nonneg_left he512 (by norm_num : (0 : ℝ) ≤ 512)]
+      have hint_low := bin1_256_integer_lower_tail_22 hJ hw_ne
+      calc μ.real {ω | projModL2Norm J w q ω ≤ Real.sqrt (22 : ℝ) * θ}
+          ≤ μ.real ({ω | sqNorm (proj J w ω) ≤ (22 : ℝ) * sqNorm w} ∪ W) := measureReal_mono hsub_tot
+        _ ≤ μ.real {ω | sqNorm (proj J w ω) ≤ (22 : ℝ) * sqNorm w} + μ.real W :=
+            measureReal_union_le _ _
+        _ ≤ (1 / 256 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) + (1 / 256 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) :=
+            add_le_add hint_low (hW_le.trans h512_tiny)
+        _ = (1 / 128 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ)) := by ring
+
+/-- **128-Nonce Rejection-Sampling Union-Bound Soundness (`BIN1_MAX_NONCE = 127`):**
+For ANY family of 128 projection matrices `(J^{(k)})_{k ∈ Fin 128}` whose marginals are `Bin₁^{256 × m}`
+(no cross-nonce independence required), the probability that ANY nonce `k ∈ {0, ..., 127}` compresses
+a balanced vector `w` with `‖w‖₂ ≥ θ` below `√22 · θ` modulo `q` is at most `2^{-128}`. -/
+theorem bin1_256_modq_soundness_128nonce {Ω : Type} [MeasurableSpace Ω] {μ : Measure Ω}
+    [IsProbabilityMeasure μ] {m q : ℕ} (hq : 0 < q)
+    {J : Fin 128 → Ω → Matrix (Fin 256) (Fin m) ℤ}
+    (hJ : ∀ k : Fin 128, IsChiMatrix (J k) μ)
+    {w : Fin m → ℤ} {θ : ℝ} (hθ : 0 < θ) (hθq : θ ≤ (q : ℝ) / 1024)
+    (hw_bal : ∀ j : Fin m, (w j : ℝ) ∈ Set.Icc (-(q : ℝ) / 2) ((q : ℝ) / 2))
+    (hwθ : θ ≤ l2Norm w) :
+    μ.real (⋃ k : Fin 128, {ω | projModL2Norm (J k) w q ω ≤ Real.sqrt (22 : ℝ) * θ}) ≤
+      (2 : ℝ) ^ (-(128 : ℤ)) := by
+  calc μ.real (⋃ k : Fin 128, {ω | projModL2Norm (J k) w q ω ≤ Real.sqrt (22 : ℝ) * θ})
+      ≤ ∑ k : Fin 128, μ.real {ω | projModL2Norm (J k) w q ω ≤ Real.sqrt (22 : ℝ) * θ} :=
+        measureReal_iUnion_fintype_le _
+    _ ≤ ∑ _k : Fin 128, ((1 / 128 : ℝ) * (2 : ℝ) ^ (-(128 : ℤ))) :=
+        Finset.sum_le_sum fun k _ => bin1_256_modq_soundness_22_128th hq (hJ k) hθ hθq hw_bal hwθ
+    _ = (2 : ℝ) ^ (-(128 : ℤ)) := by simp
+
+/-- **128-Nonce Extraction Slack Arithmetic (`BIN1_EXTRACTION_FACTOR = 2.50`):**
+With `BIN1_MAX_NONCE = 127` (`t = 22`), verifier check `‖J w‖₂² ≤ 136 β²` implies
+`‖w‖₂ ≤ √(136 / 22) β ≈ 2.486 β < 2.50 β`. -/
+theorem bin1_extraction_factor_lt_250 :
+    Real.sqrt (136 / (22 : ℝ)) < 25 / 10 := by
+  rw [Real.sqrt_lt' (by norm_num)]; norm_num
 
 end JL.Bin1CramerChernoff
