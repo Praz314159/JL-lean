@@ -2,7 +2,7 @@
   <img src="assets/talon-lean-plate.png" alt="Talon-Lean — Exact Modular Projection Bounds" width="840">
 </p>
 
-Zero-axiom Lean 4 + Mathlib formal verification for **Talon** and the paper *Birds of a Feather Fold Together* (Kestrel, Peregrine, and $`\mathrm{Kestrel}_{\mathbb{F}_2}`$).
+Zero-axiom Lean 4 + Mathlib formal verification for **Talon** and [*Birds of a Feather Fold Together*](https://eprint.iacr.org/2026/3585) (IACR ePrint 2026/3585 — Kestrel, Peregrine, and $`\mathrm{Kestrel}_{\mathbb{F}_2}`$).
 
 This repository mechanizes the central-limit-free modular random-projection foundation (`Talon`, ~17.4k lines in core `Talon/`, ~18.0k lines total) and the linear Module-SIS folding floor (`Talon.SisFloor`): dense $`\ell_\infty`$ impossibilities, sharp zero-axiom Cramér-Chernoff bounds for 256-row dense $`\mathrm{Bin}_1`$ ($`S_{\mathrm{proj}} \lt 2.25\times`$) and 2-level composed $`\mathrm{Bin}_1^{(2)}`$ ($`S_{\mathrm{proj}} \lt 6\times`$)—including bounded 128-nonce resampling union bounds—exact 128-bit flat and Kronecker-composed Kane-Nelson bounds over arbitrary integer moduli $`q \ge 2`$, an unconditional proof of **RoKoko Conjecture 1** (asymptotic modular JL and KN scaling) without Berry-Esseen or Gaussian heuristics, and the Double AM-GM Module-SIS proof-size floor.
 
@@ -71,6 +71,22 @@ import Talon   -- full modular projection library (dense JL, flat & composed KN,
 ```bash
 lake exe cache get   # fetch prebuilt Mathlib (first time only)
 lake build
+```
+
+---
+
+## Citation
+
+If you use `talon-lean` in your work, please cite [*Birds of a Feather Fold Together*](https://eprint.iacr.org/2026/3585):
+
+```bibtex
+@misc{cryptoeprint:2026/3585,
+      author = {Prashanth Ramakrishna},
+      title = {Birds of a Feather Fold Together},
+      howpublished = {Cryptology {ePrint} Archive, Paper 2026/3585},
+      year = {2026},
+      url = {https://eprint.iacr.org/2026/3585}
+}
 ```
 
 ---
