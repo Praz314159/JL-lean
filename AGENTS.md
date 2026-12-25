@@ -1,9 +1,7 @@
 # AGENTS.md — Contributor & AI-Assistant Policy
 
-Guidance for both human contributors and AI assistants (Claude Code, Cursor, Copilot, …) working on
-this repo. Symlinked to `CLAUDE.md` for Claude-specific tooling. Conventions deliberately track the
-sibling `z-lean` (sumcheck/linear-codes) repo so the two can later merge into one lattice-crypto
-monorepo with zero friction.
+Guidance for both human contributors and AI assistants working on `talon-lean` (symlinked to
+`CLAUDE.md`).
 
 ## What this is
 
@@ -64,8 +62,8 @@ We never commit a `sorry`, not even on a work-in-progress branch. Encode unprove
 - A bare `set_option maxHeartbeats <N>` above the default (200000) outside `Tests/` needs a comment
   with the root cause.
 - Probability is **measure-theoretic** (Mathlib `MeasureTheory.Measure` / `ProbabilityTheory`); the
-  source distribution χ is a finite `PMF` exposed via `PMF.toMeasure`. (This differs from z-lean's
-  finite-counting `ℚ` style for sumcheck — JL's bounds are analytic and require the measure stack.)
+  source distribution χ is a finite `PMF` exposed via `PMF.toMeasure`, supporting analytic Fourier /
+  Chernoff bounds across arbitrary integer moduli $q \ge 2$.
 
 ## Branch & PR hygiene
 

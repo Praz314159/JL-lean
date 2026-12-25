@@ -16,7 +16,7 @@ Paper key (filenames vs. citation labels):
 - `papers/rokoko.pdf` — **RoKoko** ("RoKoko: Lattice-based Succinct Arguments, a Committed
   Refinement", Klooß–Lai–Nguyen–Osadnik–Tucci). The target paper. Lemma 5, Lemma 6, Conjecture 1,
   Appendix A. (Its JL *projection results* are exactly Lemma 5/6 + Conj 1; §5.2/5.3 build the
-  protocols Π_proj-c/-f on top of them, with soundness via SIS binding (Lemma 4), not new Talon.)
+  protocols Π_proj-c/-f on top of them, with soundness via SIS binding (Lemma 4), not new JL.)
 - `papers/BS22.pdf` — **[BS23] = LaBRADOR**, Beullens & Seiler. (RoKoko cites it as [BS23]; the
   PDF is the LaBRADOR paper.) Modular JL: §4 Lemma 4.1, Lemma 4.2; full proof in its Appendix A.
 - `papers/LNP22.pdf` — **[LNP22]**, Lyubashevsky–Nguyen–Plançon, "Shorter, Simpler, More General".

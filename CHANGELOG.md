@@ -1,26 +1,21 @@
 # Changelog
 
-All notable changes to `JL-lean`. Format loosely follows Keep a Changelog.
+All notable changes to `talon-lean`. Format follows Keep a Changelog.
 
-## [Unreleased]
+## [0.1.0] — 2026-12-25
 
 ### Added
-- **Project foundation** aligned with the sibling `z-lean` conventions, designed standalone but
-  monorepo-ready for a future lattice-crypto formalization effort.
-  - Lean 4 + Mathlib `v4.31.0` project; `lake build` green.
-  - **0 `sorry`, 0 `axiom`**, CI-enforced over `JL/` (`.github/workflows/ci.yml`).
-  - Probability model (measure-theoretic): `IsChiEntry`, `IsChiMatrix`, `IsBin2Matrix`, plus
-    geometry (`sqNorm`, `proj`, `ratio`, `centeredMod`, `normInf`, masked projection).
-  - The lemma DAG encoded in the no-`sorry` idiom: the irreducible analytic gap as
-    `BerryEsseenHyp : Prop` (+ `ChiSquaredTailHyp`); headline nodes as `…_Statement : Prop` targets;
-    the open conjecture behind a `JLRegime` tag.
-  - Two literature routes stated: RoKoko/BS23 (`JL/RoKoko.lean`) and the Berry–Esseen-free LNP22
-    route (`JL/LNP.lean`).
-  - Docs: `JL/doc/paper-to-lean-map.md` (DAG + paper→Lean), `JL/doc/mathlib-audit.md` (Mathlib
-    coverage + go/no-go), `JL/doc/stability.md` (tiers); `AGENTS.md` (⇄ `CLAUDE.md`); Apache `LICENSE`.
+- **Zero-axiom CLT-free modular random-projection library (`Talon/`):**
+  - Core measure-theoretic probability models (`IsChiEntry`, `IsChiMatrix`, `IsBin2Matrix`) and centered-residue geometry (`Talon/Defs.lean`).
+  - Dense $\ell_\infty$ two-sparse comb counterexample and $256$-row impossibility for $\gamma \ge 1/2$ (`Talon/DenseImpossibility.lean`).
+  - Fejér small-ball kernel (`Talon/Analytic/FejerSmallBall.lean`) and characteristic-function stack (`Talon/Analytic/ChiCharFun.lean`) bypassing Berry–Esseen / CLT heuristics.
+  - Sharp zero-axiom Cramér–Chernoff mod-$`q`$ soundness and bounded $128$-nonce resampling union bounds for $256$-row dense $`\mathrm{Bin}_1`$ (`Talon/Bin1CramerChernoff.lean`) and $2$-level composed $`\mathrm{Bin}_1^{(2)}`$ (`Talon/ComposedBin1Modular.lean`).
+  - Exact $128$-bit completeness, two-sided $`\ell_2`$ concentration, and mod-$`q`$ soundness for flat $`\mathrm{KN}(32, 32, M)`$ (`Talon/KaneNelson*.lean`), sublinear top-down Kronecker transpose contraction (`Talon/StructuredKaneNelson.lean`), and $`\ell`$-level composed $`\mathrm{KN}^{(\ell)}`$ chains (`Talon/ComposedKNModular.lean`).
+  - Asymptotic $\Theta(\log(1/\varepsilon))$ CLT-free scaling for dense $\mathrm{Bin}_1$ (`Talon/AsymptoticJL.lean`) and block-sparse $\mathrm{KN}(s, 32, M)$ (`Talon/AsymptoticKN.lean`), unconditionally discharging **RoKoko Conjecture 1** for every $q \ge 2$ (`Talon/Research/Conjecture.lean`).
+  - Multi-stage Double AM–GM linear Module-SIS proof-size floor and fixed-point contraction barrier (`Talon/SisFloor.lean`).
+- **Verification & CI discipline:**
+  - Lean `v4.31.0` + Mathlib `v4.31.0`; `lake build` green across `Talon`, `Talon.Research`, `Talon.Examples`, and `Talon.Tests`.
+  - Zero `sorry`s and zero custom axioms (`[propext, Classical.choice, Quot.sound]` only), enforced in CI (`.github/workflows/ci.yml`).
 
-### Notes
-- Toolchain pinned at `v4.31.0` (newer than z-lean's `v4.30.0-rc2`); reconciled upward at monorepo
-  time.
-- Nothing is proved yet by design — this release is the audited *foundation*. See `doc/stability.md`
-  for what is a target vs. an assumed analytic input.
+### Changed
+- Renamed root Lean package, source tree, and namespace from `JL` to `Talon` (`import Talon`), and removed the obsolete empty `References/` placeholder directory.
