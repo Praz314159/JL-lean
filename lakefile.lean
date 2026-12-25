@@ -1,7 +1,7 @@
 import Lake
 open Lake DSL
 
-package "JL" where
+package "Talon" where
   version := v!"0.1.0"
   leanOptions := #[
     ⟨`pp.unicode.fun, true⟩,            -- pretty-prints `fun a ↦ b`
@@ -10,25 +10,25 @@ package "JL" where
     ⟨`maxSynthPendingDepth, (3 : Nat)⟩
   ]
 
--- Public umbrella library. `import JL` pulls in exactly the model, the analytic hypotheses, the
--- regime tag, and the RoKoko / LNP route statements.
+-- Public umbrella library. `import Talon` pulls in the full modular projection foundation
+-- (dense JL, flat & composed KN, Bin1 / Bin1^(2) bounds, SisFloor, and asymptotic scaling).
 @[default_target]
-lean_lib «JL» where
+lean_lib «Talon» where
 
--- Research-facing target statements (`JL/Research/`). Built in CI so it catches API regressions,
--- but excluded from the public umbrella `JL.lean` so downstream `import JL` stays lean.
+-- Research-facing target statements (`Talon/Research/`). Built in CI so it catches API regressions,
+-- but excluded from the public umbrella `Talon.lean` so downstream `import Talon` stays lean.
 @[default_target]
-lean_lib «JL.Research» where
-  roots := #[`JL.Research.Conjecture, `JL.Research.Harness, `JL.Research.GrindPass]
+lean_lib «Talon.Research» where
+  roots := #[`Talon.Research.Conjecture, `Talon.Research.Harness, `Talon.Research.GrindPass]
 
--- Concrete-instance examples (`JL/Examples/`). Same reasoning as Research above.
+-- Concrete-instance examples (`Talon/Examples/`). Same reasoning as Research above.
 @[default_target]
-lean_lib «JL.Examples» where
-  roots := #[`JL.Examples.Concrete]
+lean_lib «Talon.Examples» where
+  roots := #[`Talon.Examples.Concrete]
 
--- `#eval` / `native_decide` smoke tests (`JL/Tests/`) — the only place `native_decide` is allowed.
+-- `#eval` / `native_decide` smoke tests (`Talon/Tests/`) — the only place `native_decide` is allowed.
 @[default_target]
-lean_lib «JL.Tests» where
-  roots := #[`JL.Tests.Smoke]
+lean_lib «Talon.Tests» where
+  roots := #[`Talon.Tests.Smoke]
 
 require "leanprover-community" / mathlib @ git "v4.31.0"

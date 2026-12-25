@@ -26,7 +26,7 @@ jobs:
           # and `#print axioms ...` (a query, not a declaration).
           AXIOM = re.compile(r"^\s*axiom\s+[A-Za-z_]", re.MULTILINE)
 
-          root = pathlib.Path("JL")
+          root = pathlib.Path("Talon")
           sorry_offenders, axiom_offenders = [], []
           for path in root.rglob("*.lean"):
               src = path.read_text(encoding="utf-8")
@@ -49,6 +49,6 @@ jobs:
               failed = True
           if failed:
               sys.exit(1)
-          print("Clean: no proof-term `sorry`, no user-declared `axiom` in JL/.")
+          print("Clean: no proof-term `sorry`, no user-declared `axiom` in Talon/.")
           PY
       - uses: leanprover/lean-action@v1
